@@ -65,22 +65,48 @@ function gardenSnapshot(){
   const {flowers,bird,house,butterfly,sun,rainbow}=load();
   return {days:readCompleted(),flowers,bird,house,butterfly,sun,rainbow};
 }
+async function sendGardenSnapshot(body){
+  try{
+    return await fetch("/api/sync",{method:"POST",body,cache:"no-store",signal:AbortSignal.timeout?.(12000)});
+  }catch{
+    return new Promise((resolve,reject)=>{
+      const request=new XMLHttpRequest();
+      request.open("POST","/api/sync",true);
+      request.timeout=12000;
+      request.setRequestHeader("content-type","application/x-www-form-urlencoded;charset=UTF-8");
+      request.onload=()=>resolve({
+        status:request.status,
+        ok:request.status>=200&&request.status<300,
+        json:async()=>JSON.parse(request.responseText)
+      });
+      request.onerror=request.ontimeout=reject;
+      request.send(body.toString());
+    });
+  }
+}
 async function syncGarden(){
   const family=read(familyKey,{});
-  if(syncingGarden||busy||!family.enabled||!family.code)return;
+  if(syncingGarden||busy)return;
+  const status=$("garden-sync-status");
+  if(!family.enabled||!family.code){
+    status.textContent="Saved on this device. Enable Family Sync in practice to share your garden.";
+    return;
+  }
   syncingGarden=true;
   try{
     const snapshot=gardenSnapshot();
     const body=new URLSearchParams({payload:JSON.stringify({operation:"garden",code:family.code,date:gardenDate(),garden:snapshot})});
     let response;
     for(let attempt=0;attempt<4;attempt++){
-      response=await fetch("/api/sync",{method:"POST",body,cache:"no-store",signal:AbortSignal.timeout?.(12000)});
+      response=await sendGardenSnapshot(body);
       if(response.status!==409)break;
     }
-    if(!response.ok)return;
+    if(!response.ok)throw new Error("Garden sync request failed");
     const {garden}=await response.json();
     const currentFamily=read(familyKey,{});
-    if(!garden||busy||currentFamily.code!==family.code||!currentFamily.enabled)return;
+    if(!garden)throw new Error("Garden sync response is missing");
+    if(busy||currentFamily.code!==family.code||!currentFamily.enabled)return;
+    status.textContent="Family garden synced.";
     // If another tab or a reward animation changed local data while fetching, retry
     // with the new snapshot on the next poll instead of overwriting the change.
     if(JSON.stringify(gardenSnapshot())!==JSON.stringify(snapshot))return;
@@ -91,7 +117,7 @@ async function syncGarden(){
     localStorage.setItem(key,JSON.stringify({flowers,bird,house,butterfly,sun,rainbow,sound:load().sound}));
     refreshGarden();
   }catch{
-    // The local garden remains playable while offline. A later poll uploads it.
+    status.textContent="Garden sync unavailable. Saved on this device. Retrying…";
   }finally{
     syncingGarden=false;
   }
@@ -224,9 +250,7 @@ async function showArea(index,smooth){
   updateNavigation();
 }
 function render(){
-  // Each flower stores the practice date that earned it.
-  const firstFlowerDay=state.flowers.map(flower=>flower.day).sort()[0];
-  const practiceDays=firstFlowerDay?practiceThroughToday().filter(day=>day>=firstFlowerDay).length:0;
+  const practiceDays=practiceThroughToday().length;
   $("practice-days").textContent=practiceDays===1?"1 practice day":practiceDays+" practice days";
   const flowers=state.flowers.length;
   $("flower-count").textContent=flowers===1?"1 flower has bloomed":flowers+" flowers have bloomed";

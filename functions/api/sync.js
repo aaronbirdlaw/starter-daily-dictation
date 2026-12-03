@@ -1,4 +1,4 @@
-import { mergeGarden } from '../lib/garden-sync.mjs';
+import { earnedGardenDays, mergeGarden } from '../lib/garden-sync.mjs';
 import { codeHash, freshState, mergeBooks, mergeState, normalizeState, verifiesImport } from '../lib/sync-core.mjs';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
@@ -37,7 +37,7 @@ export async function onRequestPost({ request, env }) {
   if (!row) {
     if (operation !== 'create') return json({ error: '未找到该家庭同步记录，请先在另一台设备创建。' }, 404);
     const state = normalizeState(body.state, date);
-    state.garden = mergeGarden(null, { days: state.days[date]?.completed ? [date] : [] });
+    state.garden = mergeGarden(null, { days: earnedGardenDays(state.days, date) });
     await backup('create');
     await env.DB.prepare('INSERT INTO family_sync (code_hash, state_json, revision, updated_at) VALUES (?, ?, 1, datetime(\'now\'))')
       .bind(hash, JSON.stringify(state)).run();
@@ -47,7 +47,8 @@ export async function onRequestPost({ request, env }) {
   const storedState = JSON.parse(row.state_json);
   if (operation === 'garden') {
     const saved = mergeGarden(null, storedState.garden);
-    const garden = mergeGarden(saved, body.garden);
+    const recovered = mergeGarden(saved, { days: earnedGardenDays(storedState.days, date) });
+    const garden = mergeGarden(recovered, body.garden);
     if (JSON.stringify(saved) === JSON.stringify(garden)) return json({ garden });
 
     const result = await env.DB.prepare('UPDATE family_sync SET state_json = ?, revision = revision + 1, updated_at = datetime(\'now\') WHERE code_hash = ? AND revision = ?')
@@ -76,7 +77,7 @@ export async function onRequestPost({ request, env }) {
   // Garden collections survive a spelling reset, as they did when stored on-device.
   // A spelling client never replaces the cloud garden with its cached copy.
   nextState.garden = mergeGarden(serverState.garden, {
-    days: nextState.days[date]?.completed ? [date] : []
+    days: earnedGardenDays(operation === 'reset' ? serverState.days : nextState.days, date)
   });
   const result = await env.DB.prepare('UPDATE family_sync SET state_json = ?, revision = revision + 1, updated_at = datetime(\'now\') WHERE code_hash = ? AND revision = ?')
     .bind(JSON.stringify(nextState), hash, row.revision).run();

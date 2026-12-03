@@ -148,3 +148,28 @@ try {
   phoneB.close();
 }
 console.log('PASS: two-device garden migration, unique claims, shared practice days, and spelling isolation');
+
+// Regression: the second phone has only one flower and the original phone is offline.
+const oldCompletedDay = '2026-11-24';
+const newFlowerDay = '2026-11-26';
+const saved = JSON.parse(db.row.state_json);
+saved.garden = undefined;
+saved.days = {
+  '2026-11-21': { completed: true },
+  [oldCompletedDay]: { completed: true },
+  '2026-11-25': { completed: false },
+  [newFlowerDay]: { completed: true }
+};
+db.row.state_json = JSON.stringify(saved);
+const secondPhone = phone({ flowers: [{ day: newFlowerDay, color: 'green' }] }, [newFlowerDay], true);
+try {
+  run(secondPhone, "Date = class extends Date { constructor(){super('2026-11-27T12:00:00')} }");
+  run(secondPhone, gardenJs);
+  await waitForSync(secondPhone);
+  assert(secondPhone.document.querySelector('#practice-days').textContent === '2 practice days', 'older completed session counts even if the first flower was earned later');
+  assert(readGarden(secondPhone).flowers.length === 1, 'recovering dates must not create flowers');
+  assert(secondPhone.document.querySelector('#garden-sync-status').textContent === 'Family garden synced.', 'the garden confirms that the request succeeded');
+} finally {
+  secondPhone.close();
+}
+console.log('PASS: historical practice recovery without the original device');

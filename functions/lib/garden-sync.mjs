@@ -36,3 +36,11 @@ export function mergeGarden(saved, incoming) {
     rainbow: mergeDates(saved?.rainbow, incoming?.rainbow)
   };
 }
+
+// Only count historical sessions from the public garden launch onward.
+export function earnedGardenDays(sessions, today) {
+  return Object.entries(sessions ?? {})
+    .filter(([day, session]) => validDay(day) && day <= today && session?.completed === true &&
+      (day >= '2026-11-22' || day === today))
+    .map(([day]) => day);
+}
