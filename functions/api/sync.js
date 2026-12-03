@@ -1,3 +1,4 @@
+import { mergeGarden } from '../lib/garden-sync.mjs';
 import { codeHash, freshState, mergeBooks, mergeState, normalizeState, verifiesImport } from '../lib/sync-core.mjs';
 
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
@@ -36,13 +37,26 @@ export async function onRequestPost({ request, env }) {
   if (!row) {
     if (operation !== 'create') return json({ error: '未找到该家庭同步记录，请先在另一台设备创建。' }, 404);
     const state = normalizeState(body.state, date);
+    state.garden = mergeGarden(null, { days: state.days[date]?.completed ? [date] : [] });
     await backup('create');
     await env.DB.prepare('INSERT INTO family_sync (code_hash, state_json, revision, updated_at) VALUES (?, ?, 1, datetime(\'now\'))')
       .bind(hash, JSON.stringify(state)).run();
     return json({ state, revision: 1, created: true, backupComplete: true, importVerified: true });
   }
 
-  const serverState = normalizeState(JSON.parse(row.state_json), date);
+  const storedState = JSON.parse(row.state_json);
+  if (operation === 'garden') {
+    const saved = mergeGarden(null, storedState.garden);
+    const garden = mergeGarden(saved, body.garden);
+    if (JSON.stringify(saved) === JSON.stringify(garden)) return json({ garden });
+
+    const result = await env.DB.prepare('UPDATE family_sync SET state_json = ?, revision = revision + 1, updated_at = datetime(\'now\') WHERE code_hash = ? AND revision = ?')
+      .bind(JSON.stringify({ ...storedState, garden }), hash, row.revision).run();
+    if (!result.meta.changes) return json({ error: '同步冲突，请重试。' }, 409);
+    return json({ garden });
+  }
+
+  const serverState = normalizeState(storedState, date);
   const clientState = normalizeState(body.state, date);
   const staleGenerationRecovered = serverState.sync.generation > clientState.sync.generation;
   if (operation === 'read') return json({ state: serverState, revision: row.revision });
@@ -59,6 +73,11 @@ export async function onRequestPost({ request, env }) {
       nextState.sync.previewClock = { offset: clientState.sync.previewClock.offset, updatedAt: resetAt };
     }
   }
+  // Garden collections survive a spelling reset, as they did when stored on-device.
+  // A spelling client never replaces the cloud garden with its cached copy.
+  nextState.garden = mergeGarden(serverState.garden, {
+    days: nextState.days[date]?.completed ? [date] : []
+  });
   const result = await env.DB.prepare('UPDATE family_sync SET state_json = ?, revision = revision + 1, updated_at = datetime(\'now\') WHERE code_hash = ? AND revision = ?')
     .bind(JSON.stringify(nextState), hash, row.revision).run();
   if (!result.meta.changes) return json({ error: '同步冲突，请重试。', state: serverState, revision: row.revision }, 409);

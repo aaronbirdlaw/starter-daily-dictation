@@ -87,3 +87,64 @@ assert(Object.keys(resetState.memory).length===0,'reset should clear learning me
 assert(resetState.books[bookId].words.length===1,'reset should preserve imported word book');
 
 console.log('PASS: family creation, custom book sync, and reset catalog preservation');
+
+// Real garden scripts, two distinct local-storage contexts, and the same family API.
+const { JSDOM } = await import('jsdom');
+const { readFileSync } = await import('node:fs');
+const { runInContext } = await import('node:vm');
+const contexts = new Map();
+const run = (window, source) => runInContext(source, contexts.get(window));
+const gardenHtml = readFileSync(new URL('../garden/index.html', import.meta.url), 'utf8');
+const gardenJs = readFileSync(new URL('../garden/garden.js', import.meta.url), 'utf8');
+const gardenKey = 'audrey-dictation-garden-inventory-v1';
+const eligibleKey = 'audrey-dictation-garden-eligible-v1';
+const dayA = '2026-08-14', dayB = '2026-08-15';
+function phone(inventory, days, sound) {
+  const dom = new JSDOM(gardenHtml, { url: 'https://starter-daily-dictation.pages.dev/garden/', runScripts: 'outside-only' });
+  const { window } = dom;
+  contexts.set(window, dom.getInternalVMContext());
+  window.localStorage.setItem('starter-dictation-sync-v1', JSON.stringify({ enabled: true, code: 'same-family-code' }));
+  window.localStorage.setItem(gardenKey, JSON.stringify({ ...inventory, sound }));
+  window.localStorage.setItem(eligibleKey, JSON.stringify(days));
+  window.matchMedia = () => ({ matches: true });
+  window.AbortSignal = AbortSignal;
+  window.fetch = (url, options) => {
+    const request = new Request(new URL(url, window.location.href), { ...options, body: new URLSearchParams(options.body.toString()) });
+    return onRequestPost({ request, env: { DB: db } });
+  };
+  return window;
+}
+function readGarden(window) {
+  return JSON.parse(window.localStorage.getItem(gardenKey));
+}
+async function waitForSync(window) {
+  for (let attempt = 0; run(window, 'syncingGarden') && attempt < 100; attempt++) {
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert(!run(window, 'syncingGarden'), 'garden should finish syncing');
+}
+const phoneA = phone({ flowers: [{ day: dayA, color: 'pink' }], bird: ['blue'] }, [dayA], false);
+const phoneB = phone({ flowers: [{ day: dayA, color: 'red' }, { day: dayB, color: 'yellow' }], house: ['pink'], rainbow: [dayB] }, [dayA, dayB], true);
+try {
+  run(phoneA, gardenJs);
+  await waitForSync(phoneA);
+  run(phoneB, gardenJs);
+  await waitForSync(phoneB);
+  await run(phoneA, 'syncGarden()');
+  const a = readGarden(phoneA), b = readGarden(phoneB);
+  assert(JSON.stringify(a.flowers) === JSON.stringify(b.flowers) && a.flowers.length === 2 && a.flowers[0].color === 'pink', 'both devices receive both unique dates, with a stable color for a conflicting claim');
+  assert(a.house[0] === 'pink' && b.bird[0] === 'blue' && a.rainbow[0] === dayB, 'legacy rewards merge in both directions');
+  assert(a.sound === false && b.sound === true, 'sound preferences remain local');
+  assert(JSON.stringify(JSON.parse(phoneA.localStorage.getItem(eligibleKey))) === JSON.stringify([dayA, dayB, date]), 'both earned practice dates are retained');
+  const revision = db.row.revision;
+  await run(phoneA, 'syncGarden()');
+  assert(db.row.revision === revision, 'an unchanged sync does not write');
+  const completedPractice = await call(db, { ...makeState([1, 2]), sync: resetState.sync }, 'practice-phone');
+  const completedPayload = await completedPractice.json();
+  assert(completedPayload.state.garden.days.includes(date), 'finishing practice on any device adds a shared garden day');
+  assert(completedPayload.state.garden.flowers.length === 2, 'a spelling sync never replaces the garden');
+} finally {
+  phoneA.close();
+  phoneB.close();
+}
+console.log('PASS: two-device garden migration, unique claims, shared practice days, and spelling isolation');
