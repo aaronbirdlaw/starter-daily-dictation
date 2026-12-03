@@ -59,6 +59,47 @@ let today=gardenDate();
 const $=id=>document.getElementById(id);
 let picking=null,busy=false,ctx,activeArea=0,pending=null;
 function save(){localStorage.setItem(key,JSON.stringify(state))}
+const familyKey="starter-dictation-sync-v1";
+let syncingGarden=false;
+function gardenSnapshot(){
+  const {flowers,bird,house,butterfly,sun,rainbow}=load();
+  return {days:readCompleted(),flowers,bird,house,butterfly,sun,rainbow};
+}
+async function syncGarden(){
+  const family=read(familyKey,{});
+  if(syncingGarden||busy||!family.enabled||!family.code)return;
+  syncingGarden=true;
+  try{
+    const snapshot=gardenSnapshot();
+    const body=new URLSearchParams({payload:JSON.stringify({operation:"garden",code:family.code,date:gardenDate(),garden:snapshot})});
+    let response;
+    for(let attempt=0;attempt<4;attempt++){
+      response=await fetch("/api/sync",{method:"POST",body,cache:"no-store",signal:AbortSignal.timeout?.(12000)});
+      if(response.status!==409)break;
+    }
+    if(!response.ok)return;
+    const {garden}=await response.json();
+    const currentFamily=read(familyKey,{});
+    if(!garden||busy||currentFamily.code!==family.code||!currentFamily.enabled)return;
+    // If another tab or a reward animation changed local data while fetching, retry
+    // with the new snapshot on the next poll instead of overwriting the change.
+    if(JSON.stringify(gardenSnapshot())!==JSON.stringify(snapshot))return;
+    const {days,flowers,bird,house,butterfly,sun,rainbow}=garden;
+    const synced={days,flowers,bird,house,butterfly,sun,rainbow};
+    if(JSON.stringify(synced)===JSON.stringify(snapshot))return;
+    localStorage.setItem(completedKey,JSON.stringify(days));
+    localStorage.setItem(key,JSON.stringify({flowers,bird,house,butterfly,sun,rainbow,sound:load().sound}));
+    refreshGarden();
+  }catch{
+    // The local garden remains playable while offline. A later poll uploads it.
+  }finally{
+    syncingGarden=false;
+  }
+}
+function refreshSharedGarden(){
+  refreshGarden();
+  void syncGarden();
+}
 const practiceThroughToday=()=>completed.filter(day=>day<=today);
 function unclaimedDays(kind){
   const claimed=new Set(rewardList(kind).map(reward=>reward.day));
@@ -184,7 +225,7 @@ async function showArea(index,smooth){
 }
 function render(){
   // Each flower stores the practice date that earned it.
-  const firstFlowerDay=state.flowers[0]?.day;
+  const firstFlowerDay=state.flowers.map(flower=>flower.day).sort()[0];
   const practiceDays=firstFlowerDay?practiceThroughToday().filter(day=>day>=firstFlowerDay).length:0;
   $("practice-days").textContent=practiceDays===1?"1 practice day":practiceDays+" practice days";
   const flowers=state.flowers.length;
@@ -337,7 +378,7 @@ async function addReward(kind,color,trigger){
     $("effects").replaceChildren();
     pending=null;
     busy=false;
-    refreshGarden();
+    refreshSharedGarden();
     message(area>=unlockedBefore
       ?areaName(area)+" is open!"
       :{flower:"A new flower bloomed!",bird:"A little bird flew into your garden!",house:"A little house appeared on the hill!",butterfly:"A little butterfly fluttered into your garden!"}[kind]);
@@ -376,7 +417,7 @@ async function activateWeather(item,trigger){
     $("effects").replaceChildren();
     pending=null;
     busy=false;
-    refreshGarden();
+    refreshSharedGarden();
     if(today===activatedDay&&state[item.id].includes(today)){
       message(item.id==="sun"?"The sun is shining!":"A rainbow appeared!");
     }
@@ -425,9 +466,13 @@ function refreshGarden(){
 window.addEventListener("storage",event=>{
   if(event.key===null||[completedKey,key].includes(event.key))refreshGarden();
 });
-window.addEventListener("pageshow",refreshGarden);
+window.addEventListener("pageshow",refreshSharedGarden);
+window.addEventListener("online",syncGarden);
+setInterval(()=>{
+  if(document.visibilityState==="visible")void syncGarden();
+},5000);
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible")refreshGarden();
+  if(document.visibilityState==="visible")refreshSharedGarden();
 });
 setInterval(()=>{
   if(gardenDate()!==today)refreshGarden();
@@ -451,4 +496,5 @@ $("garden-pages").addEventListener("scroll",()=>{
 },{passive:true});
 $("sound").onclick=()=>{state.sound=!state.sound;save();render()};
 render();
+void syncGarden();
 message(unclaimedDays("flower").length?"Choose a color for your flower!":"Finish practice to earn garden rewards.");

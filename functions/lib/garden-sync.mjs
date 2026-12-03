@@ -1,0 +1,38 @@
+const asArray = value => Array.isArray(value) ? value : [];
+const validDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const colors = new Set(['red', 'pink', 'yellow', 'green', 'blue', 'purple']);
+
+function mergeDates(left, right) {
+  return [...new Set([...asArray(left), ...asArray(right)].filter(validDay))].sort();
+}
+
+function mergeDailyRewards(left, right) {
+  const earned = new Map();
+  for (const reward of [...asArray(left), ...asArray(right)]) {
+    if (validDay(reward?.day) && colors.has(reward.color) && !earned.has(reward.day)) {
+      earned.set(reward.day, { day: reward.day, color: reward.color });
+    }
+  }
+  return [...earned.values()];
+}
+
+function mergeMilestones(left, right, defaultColor) {
+  // In older gardens a reward's position is its milestone number.
+  const saved = asArray(left).map(color => colors.has(color) ? color : defaultColor);
+  const incoming = asArray(right).map(color => colors.has(color) ? color : defaultColor);
+  return saved.concat(incoming.slice(saved.length));
+}
+
+export function mergeGarden(saved, incoming) {
+  const flowers = mergeDailyRewards(saved?.flowers, incoming?.flowers);
+  const butterfly = mergeDailyRewards(saved?.butterfly, incoming?.butterfly);
+  return {
+    days: mergeDates(mergeDates(saved?.days, incoming?.days), [...flowers, ...butterfly].map(reward => reward.day)),
+    flowers,
+    butterfly,
+    bird: mergeMilestones(saved?.bird, incoming?.bird, 'blue'),
+    house: mergeMilestones(saved?.house, incoming?.house, 'pink'),
+    sun: mergeDates(saved?.sun, incoming?.sun),
+    rainbow: mergeDates(saved?.rainbow, incoming?.rainbow)
+  };
+}
