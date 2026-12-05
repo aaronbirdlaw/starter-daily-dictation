@@ -31,9 +31,7 @@ body:has(.cottage-room[open]) { overflow: hidden }
   min-height: 44px;
   touch-action: manipulation;
 }
-.cottage-prop[data-prop="book"] { left: 62.5%; top: 58.4%; width: 13%; height: 8% }
-.cottage-prop[data-prop="lamp"] { left: 74.7%; top: 56%; width: 8%; height: 11% }
-.cottage-prop[data-prop="teddy"] { left: 53.8%; top: 71%; width: 13%; height: 12% }
+.cottage-prop { left: var(--x); top: var(--y); width: var(--w); height: var(--h) }
 .cottage-back {
   left: 50%;
   top: 93%;
@@ -58,16 +56,55 @@ body:has(.cottage-room[open]) { overflow: hidden }
 #cottage-teddy-paw { transform-origin: 285px 436px }
 .cottage-room[data-teddy-raised] #cottage-teddy-paw { transform: rotate(62deg) }
 
-.cottage-room[open] :is(#book-sparkles, #lamp-sparkles, #teddy-sparkles) {
-  animation: cottage-twinkle 6s ease-in-out infinite;
+#book { transform-origin: 352px 371px }
+#lamp { transform-origin: 410px 364px }
+#teddy { transform-origin: 300px 466px }
+#cottage-lamp-ripple { opacity: 0; transform-origin: 410px 336px }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cottage-room[open] [data-room-prop="0"] { animation: cottage-book-idle 4.6s .06s ease-in-out infinite }
+  .cottage-room[open] [data-room-prop="1"] { animation: cottage-lamp-idle 4.6s .28s ease-in-out infinite }
+  .cottage-room[open] [data-room-prop="2"] { animation: cottage-teddy-idle 4.6s .53s ease-in-out infinite }
+  .cottage-room[open] .room-sparkles use {
+    animation: cottage-star-drift 2.8s ease-in-out infinite alternate;
+  }
+  .cottage-room[open] .room-sparkles use:nth-child(2) {
+    animation-delay: -.8s;
+    animation-direction: alternate-reverse;
+  }
+  .cottage-room[open] .room-sparkles use:nth-child(3) { animation-delay: -1.7s }
 }
-.cottage-room[open] #lamp-sparkles { animation-delay: -4s }
-.cottage-room[open] #teddy-sparkles { animation-delay: -2s }
-@keyframes cottage-twinkle {
-  0%, 38%, 100% { opacity: .38 }
-  19% { opacity: 1 }
+@keyframes cottage-book-idle {
+  0%, 28%, 100% { translate: 0 0; rotate: 0deg }
+  11% { translate: 0 -3px; rotate: -3deg }
+  20% { translate: 0 -1px; rotate: 1.5deg }
+}
+@keyframes cottage-lamp-idle {
+  0%, 27%, 100% { rotate: 0deg }
+  10% { rotate: 4deg }
+  19% { rotate: -2deg }
+}
+@keyframes cottage-teddy-idle {
+  0%, 30%, 100% { translate: 0 0; rotate: 0deg }
+  12% { translate: 0 -3.5px; rotate: 3.5deg }
+  22% { translate: 0 -1px; rotate: -2deg }
+}
+@keyframes cottage-star-drift {
+  0% { translate: -1px 2px; opacity: .42 }
+  50% { translate: 3px -2px; opacity: .95 }
+  100% { translate: -2px -6px; opacity: .58 }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cottage-room[open] :is(#book-sparkles, #lamp-sparkles, #teddy-sparkles) { animation: none }
   #cottage-lamp-halo, #cottage-lamp-shine { transition: none }
 }
+
+[data-room-prop] { transform-box: fill-box; transform-origin: center bottom }
+#book, #lamp, #teddy { transform-box: view-box }
+.room-fx, .room-painting, .room-bloom { opacity: 0; fill: none; pointer-events: none }
+[data-painted] .room-painting, [data-bloom] .room-bloom { opacity: 1 }
+[data-ink="1"] .room-ink { color: #e6a59b }
+[data-ink="2"] .room-ink { color: #e9bc6c }
+[data-ink="3"] .room-ink { color: #a994d2 }
+#cookie, #spoon, #bowl-swirl, #palette-glow, #kettle-hearts, #paint-rainbow, #brushes,
+#piano-keys, #drum-sticks, #drum-body, #guitar-neck, #sprout-leaves, #sprout-bloom,
+#water-drops, #butterfly-prop { transform-box: fill-box; transform-origin: center bottom }

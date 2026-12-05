@@ -24,7 +24,7 @@ assert.equal(eligible().length, 1);
 
 const gardenHtml = fs.readFileSync(path.join(root, 'garden/index.html'), 'utf8');
 const gardenJs = fs.readFileSync(path.join(root, 'garden/garden.js'), 'utf8');
-const garden = new JSDOM(gardenHtml, {url: origin + '/garden/', runScripts: 'outside-only'});
+const garden = new JSDOM(gardenHtml, {url: origin + '/garden/?demo=cottages', runScripts: 'outside-only'});
 const window = garden.window;
 const gardenDoc = window.document;
 window.localStorage.setItem(eligibilityKey, JSON.stringify(eligible()));
@@ -90,45 +90,72 @@ window.dispatchEvent(new window.PageTransitionEvent('pageshow'));
 assert.equal(gardenDoc.querySelectorAll('.weather [data-weather]').length, 0);
 assert.equal(rewardButton('butterfly').disabled, true);
 
-// Existing and newly earned houses use the same room and interactions.
+// Production uses earned inventory even if a preview query is supplied.
+assert.equal(gardenDoc.querySelectorAll('.cottage-entry').length, 1);
+
 const cottage = gardenDoc.querySelector('#cottage-room');
 cottage.showModal = () => { cottage.open = true; };
 cottage.close = () => {
   cottage.open = false;
   cottage.dispatchEvent(new window.Event('close'));
 };
-const openHouse = index => gardenDoc.querySelector(`[data-cottage-index="${index}"]`)
-  .dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
-const prop = name => cottage.querySelector(`[data-prop="${name}"]`);
+const expectedProps = {
+  bedroom: ['book', 'lamp', 'teddy'],
+  bakery: ['oven', 'bowl', 'kettle'],
+  studio: ['easel', 'palette', 'brush-cup'],
+  music: ['piano', 'drum', 'guitar'],
+  greenhouse: ['sprout', 'watering-can', 'butterfly-prop']
+};
+const visited = new Set();
+const visit = (index, roof) => {
+  const entry = gardenDoc.querySelector(`[data-cottage-index="${index}"]`);
+  entry.dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
+  assert.equal(cottage.open, true);
+  assert.equal(cottage.style.getPropertyValue('--roof-color'), roof);
+  const layout = cottage.dataset.layout;
+  const buttons = [...cottage.querySelectorAll('[data-prop]')];
+  assert.deepEqual(buttons.map(button => button.dataset.prop), expectedProps[layout]);
+  for (const button of buttons) {
+    assert.equal(cottage.querySelectorAll(`#${button.dataset.prop}-sparkles use`).length, 3);
+    button.click();
+  }
+  if (layout === 'bedroom') {
+    assert.equal(cottage.hasAttribute('data-book-page'), true);
+    assert.equal(cottage.hasAttribute('data-lit'), true);
+    assert.equal(cottage.hasAttribute('data-teddy-raised'), true);
+  }
+  if (layout === 'studio') assert.equal(cottage.dataset.ink, '1');
+  if (layout === 'greenhouse') assert.equal(cottage.hasAttribute('data-bloom'), true);
+  cottage.querySelector('.cottage-back').click();
+  assert.equal(cottage.open, false);
+  assert.equal(gardenDoc.activeElement, entry);
+  return layout;
+};
+
 const inventoryBeforeVisit = window.localStorage.getItem(inventoryKey);
-openHouse(0);
-assert.equal(cottage.open, true);
-assert.equal(cottage.style.getPropertyValue('--roof-color'), '#f28290');
-prop('book').click();
-assert.equal(cottage.hasAttribute('data-book-page'), true);
-prop('lamp').click();
-assert.equal(prop('lamp').getAttribute('aria-pressed'), 'true');
-prop('teddy').click();
-assert.equal(cottage.hasAttribute('data-teddy-raised'), true);
-cottage.querySelector('.cottage-back').click();
-assert.equal(cottage.open, false);
+const firstLayout = visit(0, '#f28290');
+visited.add(firstLayout);
+assert.equal(visit(0, '#f28290'), firstLayout);
 assert.equal(window.localStorage.getItem(inventoryKey), inventoryBeforeVisit);
 
-const qualifyingDays = Array.from({length: 10}, (_, index) => `2000-01-${String(index + 1).padStart(2, '0')}`);
+// Simulate additional cottages supplied by Family Sync in the existing inventory shape.
+inventory.house = ['pink', 'purple', 'green', 'red', 'blue'];
+const qualifyingDays = Array.from({length: 30}, (_, index) => `2000-01-${String(index + 1).padStart(2, '0')}`);
+window.localStorage.setItem(inventoryKey, JSON.stringify(inventory));
 window.localStorage.setItem(eligibilityKey, JSON.stringify(qualifyingDays));
 window.dispatchEvent(new window.PageTransitionEvent('pageshow'));
+const syncedInventory = window.localStorage.getItem(inventoryKey);
+['#b599d4', '#80c873', '#e9545d', '#6fafe9'].forEach((roof, index) => visited.add(visit(index + 1, roof)));
+assert.deepEqual([...visited].sort(), Object.keys(expectedProps).sort());
+assert.equal(window.localStorage.getItem(inventoryKey), syncedInventory);
+
+// Claim a sixth cottage through the same reward path while its destination area is visible.
+gardenDoc.querySelector('#next-area').click();
 rewardButton('house').click();
-gardenDoc.querySelector('[data-color="purple"]').click();
-assert.equal(gardenDoc.querySelectorAll('.cottage-entry').length, 2);
-openHouse(1);
-assert.equal(cottage.open, true);
-assert.equal(cottage.style.getPropertyValue('--roof-color'), '#b599d4');
-assert.equal(prop('lamp').getAttribute('aria-pressed'), 'false');
-assert.equal(cottage.hasAttribute('data-book-page'), false);
-for (const control of ['book', 'lamp', 'teddy']) prop(control).click();
-assert.equal(cottage.hasAttribute('data-book-page'), true);
-assert.equal(cottage.hasAttribute('data-lit'), true);
-assert.equal(cottage.hasAttribute('data-teddy-raised'), true);
+gardenDoc.querySelector('[data-color="yellow"]').click();
+assert.equal(gardenDoc.querySelectorAll('.cottage-entry').length, 6);
+assert(visited.has(visit(5, '#eab86a')));
+assert.deepEqual(JSON.parse(window.localStorage.getItem(inventoryKey)).house, [...inventory.house, 'yellow']);
 
 window.close();
 practice.window.close();
