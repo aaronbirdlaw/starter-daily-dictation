@@ -43,8 +43,7 @@ const areas=[
 const grass=[[34,190],[127,171],[190,177],[242,219],[368,195],[302,232],[49,262],[178,245],[371,272],[222,319],[57,327],[121,346],[315,326],[177,361],[248,383],[382,331]].map(([x,y])=>'<path d="M-5-5l4 5m2-1 4-5" transform="translate('+x+' '+y+')" stroke="#82ad51" stroke-width="2.8" stroke-linecap="round"/>').join("");
 const key="audrey-dictation-garden-inventory-v1";
 const completedKey="audrey-dictation-garden-eligible-v1";
-function gardenDate(){
-  const date=new Date();
+function gardenDate(date=new Date()){
   const pad=value=>String(value).padStart(2,"0");
   return date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate());
 }
@@ -56,9 +55,23 @@ const load=()=>({flowers:[],bird:[],house:[],butterfly:[],sun:[],rainbow:[],soun
 let state=load();
 let completed=readCompleted();
 let today=gardenDate();
+const cottageDemo=new URLSearchParams(location.search).get("demo")==="cottages"&&
+  (["localhost","127.0.0.1"].includes(location.hostname)||location.hostname.endsWith(".starter-daily-dictation.pages.dev"));
+if(cottageDemo){
+  completed=Array.from({length:25},(_,index)=>{
+    const date=new Date();
+    date.setDate(date.getDate()-24+index);
+    return gardenDate(date);
+  });
+  state={
+    house:["purple","red","blue","green"],bird:["yellow","green","purple","red"],
+    flowers:Object.keys(colors).map((color,index)=>({color,day:completed[index]})),
+    butterfly:[],sun:[],rainbow:[],sound:true
+  };
+}
 const $=id=>document.getElementById(id);
 let picking=null,busy=false,ctx,activeArea=0,pending=null;
-function save(){localStorage.setItem(key,JSON.stringify(state))}
+function save(){if(!cottageDemo)localStorage.setItem(key,JSON.stringify(state))}
 const familyKey="starter-dictation-sync-v1";
 let syncingGarden=false;
 function gardenSnapshot(){
@@ -85,6 +98,7 @@ async function sendGardenSnapshot(body){
   }
 }
 async function syncGarden(){
+  if(cottageDemo)return;
   const family=read(familyKey,{});
   if(syncingGarden||busy)return;
   const status=$("garden-sync-status");
@@ -166,6 +180,11 @@ function updateNavigation(){
   $("area-count").textContent=(activeArea+1)+" of "+count;
   $("previous-area").disabled=busy||activeArea===0;
   $("next-area").disabled=busy||activeArea===count-1;
+  Array.from($("garden-pages").children).forEach((scene,index)=>{
+    const available=index===activeArea&&!busy;
+    scene.setAttribute("aria-hidden",String(index!==activeArea));
+    scene.querySelectorAll(".cottage-entry").forEach(entry=>entry.setAttribute("tabindex",available?"0":"-1"));
+  });
 }
 function renderAreas(){
   const pages=$("garden-pages");
@@ -212,6 +231,12 @@ function renderAreas(){
         let art='<use style="'+colorStyles[kind](color)+'" href="#'+item.art+'"/>';
         if(kind==="butterfly")art='<g class="flutter">'+art+'</g>';
         if(kind==="bird")art='<g class="perched-bird">'+art+'</g>';
+        if(kind==="house"){
+          return '<g class="cottage-entry" data-cottage-index="'+index+'" data-cottage-color="'+color+
+            '" role="button" aria-haspopup="dialog" aria-label="Open '+color+' cottage" tabindex="-1" transform="translate('+x+' '+y+') scale('+size+')">'+
+            '<rect class="cottage-hit" x="-28" y="-53" width="56" height="57" rx="10"/>'+art+
+            '<rect class="cottage-focus" x="-36" y="-55" width="72" height="59" rx="10"/></g>';
+        }
         return '<g'+(kind==="bird"?' class="bird-perch"':'')+' transform="translate('+x+' '+y+') scale('+size+')">'+art+'</g>';
       }).join("");
     };
@@ -409,8 +434,10 @@ async function addReward(kind,color,trigger){
   }
 }
 function refreshFromStorage(){
-  state=load();
-  completed=readCompleted();
+  if(!cottageDemo){
+    state=load();
+    completed=readCompleted();
+  }
   const date=gardenDate();
   if(today!==date){picking=null;message("")}
   today=date;
@@ -506,7 +533,63 @@ const navigate=direction=>{
 };
 $("previous-area").onclick=()=>navigate(-1);
 $("next-area").onclick=()=>navigate(1);
+const cottageRoom=$("cottage-room");
+let openCottageIndex=null;
+function openCottage(entry){
+  if(!entry||busy||cottageRoom.open)return;
+  openCottageIndex=entry.dataset.cottageIndex;
+  cottageRoom.style.setProperty("--roof-color",palettes.house[entry.dataset.cottageColor]??palettes.house.purple);
+  cottageRoom.removeAttribute("data-book-page");
+  cottageRoom.removeAttribute("data-lit");
+  cottageRoom.removeAttribute("data-teddy-raised");
+  cottageRoom.querySelector('[data-prop="lamp"]').setAttribute("aria-pressed","false");
+  cottageRoom.showModal();
+}
+function cottageAnimation(target,frames,duration){
+  const element=$(target);
+  if(!element.animate||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  element.getAnimations().forEach(animation=>animation.cancel());
+  element.animate(frames,{duration,easing:"ease-in-out"});
+}
+$("garden-pages").addEventListener("click",event=>openCottage(event.target.closest(".cottage-entry")));
+cottageRoom.querySelector(".cottage-back").onclick=()=>cottageRoom.close();
+cottageRoom.addEventListener("close",()=>{
+  const previous=$("garden-pages").querySelector('[data-cottage-index="'+openCottageIndex+'"]');
+  (previous??$("garden-pages")).focus({preventScroll:true});
+  openCottageIndex=null;
+});
+cottageRoom.addEventListener("click",event=>{
+  const control=event.target.closest("[data-prop]");
+  if(!control)return;
+  const prop=control.dataset.prop;
+  if(prop==="lamp")control.setAttribute("aria-pressed",String(cottageRoom.toggleAttribute("data-lit")));
+  if(prop==="book"){
+    cottageRoom.toggleAttribute("data-book-page");
+    cottageAnimation("cottage-book-turn",[
+      {transform:"scaleX(1)",opacity:1},
+      {transform:"scaleX(0)",opacity:1},
+      {transform:"scaleX(-.93)",opacity:0}
+    ],550);
+  }
+  if(prop==="teddy"){
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches)cottageRoom.toggleAttribute("data-teddy-raised");
+    cottageAnimation("cottage-teddy-paw",[
+      {transform:"rotate(0)"},{transform:"rotate(75deg)"},{transform:"rotate(45deg)"},
+      {transform:"rotate(75deg)"},{transform:"rotate(45deg)"},{transform:"rotate(0)"}
+    ],880);
+  }
+  cottageAnimation(prop+"-sparkles",[
+    {transform:"translateY(0)",opacity:1},{transform:"translateY(-9px)",opacity:1},
+    {transform:"translateY(-15px)",opacity:0}
+  ],560);
+});
 $("garden-pages").addEventListener("keydown",event=>{
+  const entry=event.target.closest(".cottage-entry");
+  if(entry&&(event.key==="Enter"||event.key===" ")){
+    event.preventDefault();
+    openCottage(entry);
+    return;
+  }
   if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
     event.preventDefault();
     navigate(event.key==="ArrowLeft"?-1:1);
@@ -521,4 +604,4 @@ $("garden-pages").addEventListener("scroll",()=>{
 $("sound").onclick=()=>{state.sound=!state.sound;save();render()};
 render();
 void syncGarden();
-message(unclaimedDays("flower").length?"Choose a color for your flower!":"Finish practice to earn garden rewards.");
+message(cottageDemo?"Cottage preview · Sample garden":unclaimedDays("flower").length?"Choose a color for your flower!":"Finish practice to earn garden rewards.");

@@ -1,0 +1,73 @@
+.cottage-entry { cursor: pointer; outline: none }
+.cottage-hit { fill: transparent }
+.cottage-focus { fill: none; stroke: #fff1ae; stroke-width: 3; opacity: 0; pointer-events: none }
+.cottage-entry:is(:hover, :focus-visible) .cottage-focus { opacity: 1 }
+
+.cottage-room {
+  width: min(calc(100% - 12px), 540px, calc((100dvh - 12px) * 560 / 608));
+  max-width: none;
+  max-height: calc(100dvh - 12px);
+  padding: 0;
+  border: 0;
+  border-radius: 6%;
+  background: #f5eddc;
+  color: #543820;
+  box-shadow: 0 12px 40px #442a294a;
+  overscroll-behavior: contain;
+}
+.cottage-room::backdrop { background: #3a2c2e88 }
+body:has(.cottage-room[open]) { overflow: hidden }
+.cottage-layout { position: relative }
+.cottage-art { width: 100%; height: auto; display: block }
+.cottage-prop, .cottage-back {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.cottage-prop {
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.cottage-prop[data-prop="book"] { left: 62.5%; top: 58.4%; width: 13%; height: 8% }
+.cottage-prop[data-prop="lamp"] { left: 74.7%; top: 56%; width: 8%; height: 11% }
+.cottage-prop[data-prop="teddy"] { left: 53.8%; top: 71%; width: 13%; height: 12% }
+.cottage-back {
+  left: 50%;
+  top: 93%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1.5px solid #a5855d;
+  border-radius: 24px;
+  background: #fff6df;
+  color: #60432d;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.cottage-back:active { background: #f0dfb8 }
+
+#cottage-lamp-halo, #cottage-lamp-shine { opacity: 0; transition: opacity .3s }
+.cottage-room[data-lit] #cottage-lamp-halo { opacity: .55 }
+.cottage-room[data-lit] #cottage-lamp-shine { opacity: 1 }
+.cottage-book-moon, .cottage-room[data-book-page] .cottage-book-star { display: none }
+.cottage-room[data-book-page] .cottage-book-moon { display: inline }
+#cottage-book-turn { opacity: 0; transform-origin: 354px 353px }
+#cottage-teddy-paw { transform-origin: 285px 436px }
+.cottage-room[data-teddy-raised] #cottage-teddy-paw { transform: rotate(62deg) }
+
+.cottage-room[open] :is(#book-sparkles, #lamp-sparkles, #teddy-sparkles) {
+  animation: cottage-twinkle 6s ease-in-out infinite;
+}
+.cottage-room[open] #lamp-sparkles { animation-delay: -4s }
+.cottage-room[open] #teddy-sparkles { animation-delay: -2s }
+@keyframes cottage-twinkle {
+  0%, 38%, 100% { opacity: .38 }
+  19% { opacity: 1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cottage-room[open] :is(#book-sparkles, #lamp-sparkles, #teddy-sparkles) { animation: none }
+  #cottage-lamp-halo, #cottage-lamp-shine { transition: none }
+}

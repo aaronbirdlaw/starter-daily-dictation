@@ -90,6 +90,46 @@ window.dispatchEvent(new window.PageTransitionEvent('pageshow'));
 assert.equal(gardenDoc.querySelectorAll('.weather [data-weather]').length, 0);
 assert.equal(rewardButton('butterfly').disabled, true);
 
+// Existing and newly earned houses use the same room and interactions.
+const cottage = gardenDoc.querySelector('#cottage-room');
+cottage.showModal = () => { cottage.open = true; };
+cottage.close = () => {
+  cottage.open = false;
+  cottage.dispatchEvent(new window.Event('close'));
+};
+const openHouse = index => gardenDoc.querySelector(`[data-cottage-index="${index}"]`)
+  .dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
+const prop = name => cottage.querySelector(`[data-prop="${name}"]`);
+const inventoryBeforeVisit = window.localStorage.getItem(inventoryKey);
+openHouse(0);
+assert.equal(cottage.open, true);
+assert.equal(cottage.style.getPropertyValue('--roof-color'), '#f28290');
+prop('book').click();
+assert.equal(cottage.hasAttribute('data-book-page'), true);
+prop('lamp').click();
+assert.equal(prop('lamp').getAttribute('aria-pressed'), 'true');
+prop('teddy').click();
+assert.equal(cottage.hasAttribute('data-teddy-raised'), true);
+cottage.querySelector('.cottage-back').click();
+assert.equal(cottage.open, false);
+assert.equal(window.localStorage.getItem(inventoryKey), inventoryBeforeVisit);
+
+const qualifyingDays = Array.from({length: 10}, (_, index) => `2000-01-${String(index + 1).padStart(2, '0')}`);
+window.localStorage.setItem(eligibilityKey, JSON.stringify(qualifyingDays));
+window.dispatchEvent(new window.PageTransitionEvent('pageshow'));
+rewardButton('house').click();
+gardenDoc.querySelector('[data-color="purple"]').click();
+assert.equal(gardenDoc.querySelectorAll('.cottage-entry').length, 2);
+openHouse(1);
+assert.equal(cottage.open, true);
+assert.equal(cottage.style.getPropertyValue('--roof-color'), '#b599d4');
+assert.equal(prop('lamp').getAttribute('aria-pressed'), 'false');
+assert.equal(cottage.hasAttribute('data-book-page'), false);
+for (const control of ['book', 'lamp', 'teddy']) prop(control).click();
+assert.equal(cottage.hasAttribute('data-book-page'), true);
+assert.equal(cottage.hasAttribute('data-lit'), true);
+assert.equal(cottage.hasAttribute('data-teddy-raised'), true);
+
 window.close();
 practice.window.close();
 console.log('Garden integration checks passed');
