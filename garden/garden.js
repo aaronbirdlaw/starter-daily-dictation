@@ -166,6 +166,11 @@ function updateNavigation(){
   $("area-count").textContent=(activeArea+1)+" of "+count;
   $("previous-area").disabled=busy||activeArea===0;
   $("next-area").disabled=busy||activeArea===count-1;
+  Array.from($("garden-pages").children).forEach((scene,index)=>{
+    const available=index===activeArea&&!busy;
+    scene.setAttribute("aria-hidden",String(index!==activeArea));
+    scene.querySelectorAll(".cottage-entry").forEach(entry=>entry.setAttribute("tabindex",available?"0":"-1"));
+  });
 }
 function renderAreas(){
   const pages=$("garden-pages");
@@ -212,6 +217,12 @@ function renderAreas(){
         let art='<use style="'+colorStyles[kind](color)+'" href="#'+item.art+'"/>';
         if(kind==="butterfly")art='<g class="flutter">'+art+'</g>';
         if(kind==="bird")art='<g class="perched-bird">'+art+'</g>';
+        if(kind==="house"){
+          return '<g class="cottage-entry" data-cottage-index="'+index+'" data-cottage-color="'+color+
+            '" role="button" aria-haspopup="dialog" aria-label="Open '+color+' cottage" tabindex="-1" transform="translate('+x+' '+y+') scale('+size+')">'+
+            '<rect class="cottage-hit" x="-28" y="-53" width="56" height="57" rx="10"/>'+art+
+            '<rect class="cottage-focus" x="-36" y="-55" width="72" height="59" rx="10"/></g>';
+        }
         return '<g'+(kind==="bird"?' class="bird-perch"':'')+' transform="translate('+x+' '+y+') scale('+size+')">'+art+'</g>';
       }).join("");
     };
@@ -506,7 +517,211 @@ const navigate=direction=>{
 };
 $("previous-area").onclick=()=>navigate(-1);
 $("next-area").onclick=()=>navigate(1);
+const cottageRoom=$("cottage-room");
+const cottageContent=$("cottage-content");
+const rooms=["bedroom","bakery","studio","music","greenhouse"];
+const roomAssignments=new Map();
+let roomDeck=[];
+let openCottageIndex=null;
+function roomForHouse(index){
+  if(!roomAssignments.has(index)){
+    if(!roomDeck.length){
+      roomDeck=[...rooms];
+      for(let i=roomDeck.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [roomDeck[i],roomDeck[j]]=[roomDeck[j],roomDeck[i]];
+      }
+    }
+    roomAssignments.set(index,roomDeck.pop());
+  }
+  return roomAssignments.get(index);
+}
+function openCottage(entry){
+  if(!entry||busy||cottageRoom.open)return;
+  clearCottageReactions();
+  openCottageIndex=entry.dataset.cottageIndex;
+  const layout=roomForHouse(openCottageIndex);
+  const template=$("room-"+layout);
+  cottageRoom.dataset.layout=layout;
+  cottageRoom.setAttribute("aria-label",template.dataset.title);
+  cottageRoom.style.setProperty("--roof-color",palettes.house[entry.dataset.cottageColor]??palettes.house.purple);
+  for(const state of ["book-page","lit","teddy-raised","painted","ink","bloom"]){
+    cottageRoom.removeAttribute("data-"+state);
+  }
+  cottageContent.replaceChildren(template.content.cloneNode(true));
+  cottageRoom.showModal();
+}
+const cottageReactions=new Map();
+const effectTimers=new Map();
+const reducedCottageMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function cottageAnimation(element,frames,duration){
+  if(!element.animate||reducedCottageMotion.matches)return;
+  cottageReactions.get(element)?.cancel();
+  const animation=element.animate(frames,{duration,easing:"ease-in-out"});
+  cottageReactions.set(element,animation);
+  animation.onfinish=()=>{
+    if(cottageReactions.get(element)===animation)cottageReactions.delete(element);
+  };
+}
+function motion(id,transforms,duration){
+  cottageAnimation($(id),transforms.map(transform=>({transform})),duration);
+}
+function effect(id,transform,duration=900,{delay=0}={}){
+  const element=$(id);
+  if(reducedCottageMotion.matches||!element.animate){
+    clearTimeout(effectTimers.get(element));
+    element.style.opacity="1";
+    effectTimers.set(element,setTimeout(()=>{
+      element.style.removeProperty("opacity");
+      effectTimers.delete(element);
+    },duration));
+    return;
+  }
+  const frames=[
+    {transform:"translate(0)",opacity:0,offset:0},
+    {transform:"translate(0)",opacity:0,offset:delay},
+    {transform:"translate(0)",opacity:1,offset:Math.max(delay+.16,.24)},
+    {transform,opacity:0,offset:1}
+  ];
+  cottageAnimation(element,frames,duration);
+}
+function wiggle(id,lift=-10,angle=8){
+  motion(id,["none",`translateY(${lift}px) rotate(${-angle}deg)`,`rotate(${angle/2}deg)`,"none"],670);
+}
+function scatterCottageStars(prop){
+  const paths=["-18px -25px","-24px 8px","18px -17px"];
+  $(prop+"-sparkles").querySelectorAll("use").forEach((star,index)=>{
+    const {translate,opacity}=getComputedStyle(star);
+    cottageAnimation(star,[
+      {translate,opacity:Number(opacity)},
+      {translate:paths[index],opacity:1,offset:.38},
+      {translate:"0px 0px",opacity:.48}
+    ],700+index*65);
+  });
+}
+const roomActions={
+  lamp(control){
+    const lit=cottageRoom.toggleAttribute("data-lit");
+    control.setAttribute("aria-pressed",String(lit));
+    wiggle("lamp",0,10);
+    cottageAnimation($("cottage-lamp-ripple"),lit?[
+      {transform:"scale(.55)",opacity:0},{transform:"scale(.92)",opacity:.85},{transform:"scale(1.65)",opacity:0}
+    ]:[
+      {transform:"scale(1.32)",opacity:.65},{transform:"scale(.50)",opacity:0}
+    ],620);
+  },
+  book(){
+    cottageRoom.toggleAttribute("data-book-page");
+    wiggle("book");
+    cottageAnimation($("cottage-book-turn"),[
+      {transform:"scaleX(1)",opacity:1},
+      {transform:"translateY(-6px) scaleX(0)",opacity:1},
+      {transform:"scaleX(-.95)",opacity:0}
+    ],560);
+  },
+  teddy(){
+    if(reducedCottageMotion.matches)cottageRoom.toggleAttribute("data-teddy-raised");
+    motion("teddy",["none","translateY(-15px) rotate(8deg)","translateY(-5px) rotate(-4deg)","none"],860);
+    motion("cottage-teddy-paw",["none","rotate(82deg)","rotate(46deg)","rotate(82deg)","rotate(46deg)","none"],980);
+  },
+  oven(){
+    wiggle("oven",-2,3);
+    motion("cookie",["scale(.9)","scale(1.22,1.6)","scale(1.12,1.2)","scale(1)"],900);
+    effect("oven-steam","translateY(-23px)",1250,{delay:.16});
+  },
+  bowl(){
+    wiggle("bowl",0,4);
+    motion("spoon",["none","translateX(-12px) rotate(-32deg)","translateX(8px) rotate(26deg)","translateX(-11px) rotate(-32deg)","translateX(8px) rotate(26deg)","none"],940);
+    effect("bowl-swirl","scale(1.08)",960);
+  },
+  kettle(){
+    wiggle("kettle",-5,12);
+    effect("kettle-hearts","translate(-9px,-32px) scale(1.2)",1120);
+  },
+  easel(){
+    cottageRoom.setAttribute("data-painted","");
+    wiggle("easel",0,3);
+    motion("painting",["scale(.25)","scale(1.1)","scale(1)"],720);
+  },
+  palette(){
+    cottageRoom.setAttribute("data-painted","");
+    cottageRoom.dataset.ink=String((Number(cottageRoom.dataset.ink??0)%3)+1);
+    wiggle("palette",-7,6);
+    $("palette-glow").querySelectorAll("circle").forEach((dot,i)=>{
+      cottageAnimation(dot,[{opacity:0,offset:0},{opacity:0,offset:i*.17},{opacity:1,offset:.15+i*.17},{opacity:0,offset:1}],820);
+    });
+    effect("palette-glow","translateY(-2px)",880);
+  },
+  "brush-cup"(){
+    wiggle("brush-cup",0,5);
+    motion("brushes",["none","translateY(-25px) rotate(-18deg)","translate(8px,-13px) rotate(16deg)","none"],890);
+    effect("paint-rainbow","translateY(-17px)",1050,{delay:.16});
+  },
+  piano(){
+    motion("piano-keys",["none","scaleY(.68)","scaleY(1)","scaleY(.76)","scaleY(1)"],650);
+    $("piano-key-light").querySelectorAll("rect").forEach((light,i)=>{
+      cottageAnimation(light,[{opacity:0,offset:0},{opacity:0,offset:i*.19},{opacity:1,offset:i*.19+.15},{opacity:0,offset:1}],720);
+    });
+    effect("piano-key-light","translateY(-2px)",730);
+    effect("piano-notes","translate(13px,-38px)",1020);
+  },
+  drum(){
+    motion("drum-sticks",["none","translateY(9px) rotate(-10deg)","translateY(-10px)","translateY(9px) rotate(10deg)","none"],780);
+    motion("drum-body",["none","scale(1.08,.82)","scale(1)","scale(1.08,.88)","none"],800);
+    effect("drum-notes","translate(-7px,-36px)",950);
+  },
+  guitar(){
+    wiggle("guitar",-5,9);
+    effect("guitar-strings","translateX(3px)",580);
+    effect("guitar-notes","translate(18px,-42px)",1050);
+  },
+  sprout(){
+    cottageRoom.setAttribute("data-bloom","");
+    motion("sprout-leaves",["scale(.85,.7)","scale(1.16,1.15)","scale(1)"],720);
+    motion("sprout-bloom",["scale(.05)","scale(1.25)","scale(1)"],810);
+  },
+  "watering-can"(){
+    motion("watering-can",["none","translate(-7px,-13px) rotate(-19deg)","translate(-10px,-10px) rotate(-24deg)","none"],1000);
+    effect("water-drops","translate(-15px,24px)",960,{delay:.16});
+  },
+  "butterfly-prop"(){
+    motion("butterfly-prop",[
+      "none","translate(-18px,-42px) scaleX(.45)","translate(-57px,-38px) rotate(-12deg)",
+      "translate(-67px,-9px) scaleX(.57)","translate(-37px,4px) rotate(10deg)","none"
+    ],1250);
+    effect("butterfly-trail","translateY(-4px)",1240);
+  }
+};
+$("garden-pages").addEventListener("click",event=>openCottage(event.target.closest(".cottage-entry")));
+cottageRoom.querySelector(".cottage-back").onclick=()=>cottageRoom.close();
+function clearCottageReactions(){
+  cottageReactions.forEach(animation=>animation.cancel());
+  cottageReactions.clear();
+  effectTimers.forEach(timer=>clearTimeout(timer));
+  effectTimers.clear();
+}
+cottageRoom.addEventListener("close",()=>{
+  if(cottageRoom.open)return;
+  clearCottageReactions();
+  cottageContent.replaceChildren();
+  const previous=$("garden-pages").querySelector('[data-cottage-index="'+openCottageIndex+'"]');
+  (previous??$("garden-pages")).focus({preventScroll:true});
+  openCottageIndex=null;
+});
+cottageRoom.addEventListener("click",event=>{
+  const control=event.target.closest("[data-prop]");
+  if(!control)return;
+  const prop=control.dataset.prop;
+  roomActions[prop](control);
+  if(!reducedCottageMotion.matches)scatterCottageStars(prop);
+});
 $("garden-pages").addEventListener("keydown",event=>{
+  const entry=event.target.closest(".cottage-entry");
+  if(entry&&(event.key==="Enter"||event.key===" ")){
+    event.preventDefault();
+    openCottage(entry);
+    return;
+  }
   if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
     event.preventDefault();
     navigate(event.key==="ArrowLeft"?-1:1);

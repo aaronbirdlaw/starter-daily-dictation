@@ -1,0 +1,110 @@
+.cottage-entry { cursor: pointer; outline: none }
+.cottage-hit { fill: transparent }
+.cottage-focus { fill: none; stroke: #fff1ae; stroke-width: 3; opacity: 0; pointer-events: none }
+.cottage-entry:is(:hover, :focus-visible) .cottage-focus { opacity: 1 }
+
+.cottage-room {
+  width: min(calc(100% - 12px), 540px, calc((100dvh - 12px) * 560 / 608));
+  max-width: none;
+  max-height: calc(100dvh - 12px);
+  padding: 0;
+  border: 0;
+  border-radius: 6%;
+  background: #f5eddc;
+  color: #543820;
+  box-shadow: 0 12px 40px #442a294a;
+  overscroll-behavior: contain;
+}
+.cottage-room::backdrop { background: #3a2c2e88 }
+body:has(.cottage-room[open]) { overflow: hidden }
+.cottage-layout { position: relative }
+.cottage-art { width: 100%; height: auto; display: block }
+.cottage-prop, .cottage-back {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.cottage-prop {
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.cottage-prop { left: var(--x); top: var(--y); width: var(--w); height: var(--h) }
+.cottage-back {
+  left: 50%;
+  top: 93%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1.5px solid #a5855d;
+  border-radius: 24px;
+  background: #fff6df;
+  color: #60432d;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.cottage-back:active { background: #f0dfb8 }
+
+#cottage-lamp-halo, #cottage-lamp-shine { opacity: 0; transition: opacity .3s }
+.cottage-room[data-lit] #cottage-lamp-halo { opacity: .55 }
+.cottage-room[data-lit] #cottage-lamp-shine { opacity: 1 }
+.cottage-book-moon, .cottage-room[data-book-page] .cottage-book-star { display: none }
+.cottage-room[data-book-page] .cottage-book-moon { display: inline }
+#cottage-book-turn { opacity: 0; transform-origin: 354px 353px }
+#cottage-teddy-paw { transform-origin: 285px 436px }
+.cottage-room[data-teddy-raised] #cottage-teddy-paw { transform: rotate(62deg) }
+
+#book { transform-origin: 352px 371px }
+#lamp { transform-origin: 410px 364px }
+#teddy { transform-origin: 300px 466px }
+#cottage-lamp-ripple { opacity: 0; transform-origin: 410px 336px }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cottage-room[open] [data-room-prop="0"] { animation: cottage-book-idle 4.6s .06s ease-in-out infinite }
+  .cottage-room[open] [data-room-prop="1"] { animation: cottage-lamp-idle 4.6s .28s ease-in-out infinite }
+  .cottage-room[open] [data-room-prop="2"] { animation: cottage-teddy-idle 4.6s .53s ease-in-out infinite }
+  .cottage-room[open] .room-sparkles use {
+    animation: cottage-star-drift 2.8s ease-in-out infinite alternate;
+  }
+  .cottage-room[open] .room-sparkles use:nth-child(2) {
+    animation-delay: -.8s;
+    animation-direction: alternate-reverse;
+  }
+  .cottage-room[open] .room-sparkles use:nth-child(3) { animation-delay: -1.7s }
+}
+@keyframes cottage-book-idle {
+  0%, 28%, 100% { translate: 0 0; rotate: 0deg }
+  11% { translate: 0 -3px; rotate: -3deg }
+  20% { translate: 0 -1px; rotate: 1.5deg }
+}
+@keyframes cottage-lamp-idle {
+  0%, 27%, 100% { rotate: 0deg }
+  10% { rotate: 4deg }
+  19% { rotate: -2deg }
+}
+@keyframes cottage-teddy-idle {
+  0%, 30%, 100% { translate: 0 0; rotate: 0deg }
+  12% { translate: 0 -3.5px; rotate: 3.5deg }
+  22% { translate: 0 -1px; rotate: -2deg }
+}
+@keyframes cottage-star-drift {
+  0% { translate: -1px 2px; opacity: .42 }
+  50% { translate: 3px -2px; opacity: .95 }
+  100% { translate: -2px -6px; opacity: .58 }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cottage-lamp-halo, #cottage-lamp-shine { transition: none }
+}
+
+[data-room-prop] { transform-box: fill-box; transform-origin: center bottom }
+#book, #lamp, #teddy { transform-box: view-box }
+.room-fx, .room-painting, .room-bloom { opacity: 0; fill: none; pointer-events: none }
+[data-painted] .room-painting, [data-bloom] .room-bloom { opacity: 1 }
+[data-ink="1"] .room-ink { color: #e6a59b }
+[data-ink="2"] .room-ink { color: #e9bc6c }
+[data-ink="3"] .room-ink { color: #a994d2 }
+#cookie, #spoon, #bowl-swirl, #palette-glow, #kettle-hearts, #paint-rainbow, #brushes,
+#piano-keys, #drum-sticks, #drum-body, #guitar-neck, #sprout-leaves, #sprout-bloom,
+#water-drops, #butterfly-prop { transform-box: fill-box; transform-origin: center bottom }
