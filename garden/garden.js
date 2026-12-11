@@ -52,7 +52,7 @@ const readCompleted=()=>[...new Set(read(completedKey,[]))].sort();
 function read(key,fallback){
   try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
 }
-const load=()=>({flowers:[],bird:[],house:[],butterfly:[],sun:[],rainbow:[],sound:true,...read(key,{})});
+const load=()=>({flowers:[],bird:[],house:[],butterfly:[],sun:[],rainbow:[],placements:{},sound:true,...read(key,{})});
 let state=load();
 let completed=readCompleted();
 let today=gardenDate();
@@ -62,8 +62,8 @@ function save(){localStorage.setItem(key,JSON.stringify(state))}
 const familyKey="starter-dictation-sync-v1";
 let syncingGarden=false;
 function gardenSnapshot(){
-  const {flowers,bird,house,butterfly,sun,rainbow}=load();
-  return {days:readCompleted(),flowers,bird,house,butterfly,sun,rainbow};
+  const {flowers,bird,house,butterfly,sun,rainbow,placements}=load();
+  return {days:readCompleted(),flowers,bird,house,butterfly,sun,rainbow,placements};
 }
 async function sendGardenSnapshot(body){
   try{
@@ -110,11 +110,11 @@ async function syncGarden(){
     // If another tab or a reward animation changed local data while fetching, retry
     // with the new snapshot on the next poll instead of overwriting the change.
     if(JSON.stringify(gardenSnapshot())!==JSON.stringify(snapshot))return;
-    const {days,flowers,bird,house,butterfly,sun,rainbow}=garden;
-    const synced={days,flowers,bird,house,butterfly,sun,rainbow};
+    const {days,flowers,bird,house,butterfly,sun,rainbow,placements={}}=garden;
+    const synced={days,flowers,bird,house,butterfly,sun,rainbow,placements};
     if(JSON.stringify(synced)===JSON.stringify(snapshot))return;
     localStorage.setItem(completedKey,JSON.stringify(days));
-    localStorage.setItem(key,JSON.stringify({flowers,bird,house,butterfly,sun,rainbow,sound:load().sound}));
+    localStorage.setItem(key,JSON.stringify({flowers,bird,house,butterfly,sun,rainbow,placements,sound:load().sound}));
     refreshGarden();
   }catch{
     status.textContent="Garden sync unavailable. Saved on this device. Retrying…";
@@ -142,12 +142,41 @@ function availableCount(item){
   return Math.floor(practiceThroughToday().length/item.days)-state[item.id].length;
 }
 function rewardList(kind){return kind==="flower"?state.flowers:state[kind]}
-function earnedAreaCount(){
-  return Math.max(1,...gardenRewards.map(({id})=>Math.ceil(rewardList(id).length/capacity[id])));
+function latestFlowerArea(){
+  return Math.max(0,Math.floor((state.flowers.length-1)/capacity.flower));
 }
-function areaFor(kind,index){return Math.floor(index/capacity[kind])}
+function placementKey(kind,index){
+  return kind==="butterfly"?kind+":"+rewardList(kind)[index]?.day:kind+":"+index;
+}
+function areaFor(kind,index){
+  const saved=state.placements?.[placementKey(kind,index)];
+  return kind!=="flower"&&Number.isSafeInteger(saved)&&saved>=0?saved:Math.floor(index/capacity[kind]);
+}
+function earnedAreaCount(){
+  return Math.max(1,...gardenRewards.flatMap(({id})=>rewardList(id).map((_,index)=>areaFor(id,index)+1)));
+}
+function slotFor(kind,index){
+  const area=areaFor(kind,index);
+  return rewardList(kind).slice(0,index).filter((_,i)=>areaFor(kind,i)===area).length;
+}
 function spot(kind,index){
-  const slot=index%capacity[kind];
+  const ordinal=slotFor(kind,index);
+  const slot=ordinal%capacity[kind];
+  const layer=Math.floor(ordinal/capacity[kind]);
+  if(layer&&kind==="bird"){
+    const extra=[[209,110],[236,133],[78,145],[154,151]];
+    const [x,y]=extra[slot];
+    return [x+(layer-1)*9,y+(layer-1)*12,.55];
+  }
+  if(layer&&kind==="house"){
+    const extra=[[44,193],[111,174],[208,185]];
+    const [x,y]=extra[slot];
+    return [x+(layer-1)*9,y+(layer-1)*12,.58];
+  }
+  if(layer&&kind==="butterfly"){
+    const [x,y]=butterflySpots[slot];
+    return [x+((layer%2)?14:-14),y+12*Math.ceil(layer/2),.34];
+  }
   if(kind==="flower"){
     const [x,y]=plantingSpots[slot];
     return [x,y,.59+(y-185)/650];
@@ -198,7 +227,8 @@ function renderAreas(){
   for(let area=0;area<total;area++){
     const scene=pages.children[area];
     const weather=scene.querySelector(".weather");
-    for(const item of activeWeather){
+    if(area!==latestFlowerArea())weather.replaceChildren();
+    for(const item of area===latestFlowerArea()?activeWeather:[]){
       if(weather.querySelector('[data-weather="'+item.id+'"]'))continue;
       const [x,y,size]=item.sky;
       const art=item.id==="sun"
@@ -208,9 +238,8 @@ function renderAreas(){
     }
     const items=kind=>{
       const item=gardenRewards.find(reward=>reward.id===kind);
-      const start=area*capacity[kind];
-      return rewardList(kind).slice(start,start+capacity[kind]).map((reward,slot)=>{
-        const index=start+slot;
+      return rewardList(kind).map((reward,index)=>{
+        if(areaFor(kind,index)!==area)return "";
         if(pending?.kind===kind&&pending.index===index)return "";
         const [x,y,size]=spot(kind,index);
         const color=item.daily?reward.color:reward;
@@ -239,8 +268,8 @@ function renderAreas(){
       butterflies.innerHTML=butterflyArt;
       butterflies.butterflyArt=butterflyArt;
     }
-    const birdCount=state.bird.length-(pending?.kind==="bird"?1:0);
-    scene.querySelector(".side-branch").setAttribute("visibility",birdCount>area*capacity.bird+2?"visible":"hidden");
+    const birdCount=state.bird.filter((_,i)=>areaFor("bird",i)===area&&!(pending?.kind==="bird"&&pending.index===i)).length;
+    scene.querySelector(".side-branch").setAttribute("visibility",birdCount>2?"visible":"hidden");
   }
   updateNavigation();
 }
@@ -391,7 +420,7 @@ async function animatePrize(kind,color,source,landing,weather){
 async function addReward(kind,color,trigger){
   const source=centerOf(trigger.querySelector("svg")??trigger);
   const index=rewardList(kind).length;
-  const area=areaFor(kind,index);
+  const area=kind==="flower"?Math.floor(index/capacity.flower):latestFlowerArea();
   const unlockedBefore=earnedAreaCount();
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   const needsMove=activeArea!==area;
@@ -401,6 +430,10 @@ async function addReward(kind,color,trigger){
   const item=gardenRewards.find(reward=>reward.id===kind);
   const rewardDay=kind==="flower"?unclaimedDays(kind)[0]:today;
   rewardList(kind).push(item.daily?{day:rewardDay,color}:color);
+  if(kind!=="flower"){
+    state.placements??={};
+    state.placements[placementKey(kind,index)]=area;
+  }
   save();
   render();
   try{
@@ -437,7 +470,9 @@ async function activateWeather(item,trigger){
   render();
   try{
     chime(item.id);
-    const scene=$("garden-pages").children[activeArea];
+    const area=latestFlowerArea();
+    if(activeArea!==area)await showArea(area,!reduced);
+    const scene=$("garden-pages").children[area];
     scene.closest(".scene").scrollIntoView({block:"start",behavior:reduced?"instant":"smooth"});
     if(!reduced){
       await animatePrize(item.id,null,source,()=>{
