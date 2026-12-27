@@ -35,12 +35,11 @@ const lawns=[[777,255],[913,265],[1038,262]];
 const butterflySpots=[[321,432],[704,402],[171,609],[523,583],[839,589],[279,736],[649,751],[932,736],[99,932],[413,876],[789,915],[394,994],[851,1053],[521,1084],[237,1145]];
 const capacity={flower:plantingSpots.length,bird:perches.length,house:lawns.length,butterfly:butterflySpots.length};
 const areas=[
-  {name:"Blossom Hill",hues:["#bce9e7","#8dbb72","#cee781","#96bd58","#7eab4b","#ef9eb5"],detail:""},
-  {name:"Sunny Meadow",hues:["#ffe3a9","#adcc7a","#e6ed9c","#adca69","#89b15b","#ffc267"],detail:'<path d="M12 219q13-10 31 1M342 220q16-10 42-1" fill="none" stroke="#91b75a" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="240" r="4" fill="#ffe5a2"/><circle cx="378" cy="266" r="4" fill="#ffe5a2"/>'},
-  {name:"Lavender Hollow",hues:["#e4dbfa","#b0a2d2","#d3e4b2","#9db98c","#82aa7d","#bc99df"],detail:'<path d="M0 187q24 14 46 1m295 103q19 13 44 1" fill="none" stroke="#a18dbf" stroke-width="4" stroke-linecap="round"/><circle cx="27" cy="201" r="4" fill="#c6a5e2"/><circle cx="367" cy="306" r="5" fill="#c6a5e2"/>'},
-  {name:"Pebble Brook",hues:["#b9dff4","#8bb9ac","#c6e5b5","#8abd91","#6ca982","#8fcb9b"],detail:'<path d="M0 330Q46 333 62 376T145 430H0Z" fill="#a7d9ec"/><path d="M6 347q22 0 36 14m-16 23q10 9 18 12" fill="none" stroke="#e0f5f7" stroke-width="4" stroke-linecap="round"/><ellipse cx="44" cy="343" rx="9" ry="5" fill="#a5b3a4"/>'}
+  {name:"Blossom Hill",background:"meadow.webp"},
+  {name:"Sunny Meadow",background:"sunny.webp"},
+  {name:"Lavender Hollow",background:"lavender.webp"},
+  {name:"Pebble Brook",background:"brook.webp"}
 ];
-const grass=[[34,190],[127,171],[190,177],[242,219],[368,195],[302,232],[49,262],[178,245],[371,272],[222,319],[57,327],[121,346],[315,326],[177,361],[248,383],[382,331]].map(([x,y])=>'<path d="M-5-5l4 5m2-1 4-5" transform="translate('+x+' '+y+')" stroke="#82ad51" stroke-width="2.8" stroke-linecap="round"/>').join("");
 const key="audrey-dictation-garden-inventory-v1";
 const completedKey="audrey-dictation-garden-eligible-v1";
 function gardenDate(){
@@ -182,7 +181,8 @@ const paintedArt={
   "rain": "<path class=\"ribbon\" d=\"M-144 75Q0-106 145 69\" fill=\"none\" stroke=\"#fff9d7\" stroke-width=\"10\" stroke-linecap=\"round\"></path><g transform=\"translate(-58 -8) scale(0.66)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g>"
 };
 function areaName(index){
-  return areas[index]?.name??"Garden Glade "+(index-areas.length+1);
+  const round=Math.floor(index/areas.length);
+  return areas[index%areas.length].name+(round?" · "+(round+1):"");
 }
 function updateNavigation(){
   const count=earnedAreaCount();
@@ -203,7 +203,11 @@ function paintedTarget(kind,x,y,scale,label,index=0,color="pink",attrs=""){
   const phase=index+["perch","petals","wings","cabin"].indexOf(kind)+1;
   const cabin=kind==="cabin";
   if(cabin)attrs+=' aria-haspopup="dialog" data-cottage-index="'+index+'" data-cottage-color="'+color+'"';
-  const shape=kind==="wings"&&index%2?paintedArt.wings.replace("rotate(-8)","rotate(46)"):paintedArt[kind];
+  let shape=kind==="wings"&&index%2?paintedArt.wings.replace("rotate(-8)","rotate(46)"):paintedArt[kind];
+  // Keep the paper grain and use the saved pigment, even on browsers with limited CSS hue filters.
+  if(kind==="petals"||kind==="wings"){
+    shape=shape.replace('style="filter:hue-rotate(var(--tint)) saturate(var(--ink))"','filter="url(#pigment-'+color+')"');
+  }
   return '<g class="wc-target'+(cabin?' cottage-entry':'')+'" data-kind="'+kind+'" data-x="'+x+'" data-y="'+y+
     '" role="button" aria-label="'+label+'" tabindex="-1" transform="translate('+x+' '+y+')" '+attrs+'>'+
     '<rect x="-56" y="-58" width="112" height="116" rx="24" fill="transparent"/>'+
@@ -214,6 +218,10 @@ function renderAreas(){
   const pages=$("garden-pages"),total=earnedAreaCount();
   while(pages.children.length<total){
     const scene=$("garden-scene").content.firstElementChild.cloneNode(true);
+    const theme=areas[pages.children.length%areas.length];
+    scene.setAttribute("aria-label",areaName(pages.children.length));
+    scene.querySelector(".landscape").setAttribute("href",theme.background);
+    scene.classList.toggle("painted-sky",theme===areas[0]);
     scene.querySelector(".branch-art").innerHTML=paintedTarget("branch",350,58,1,"Cherry blossoms");
     pages.append(scene);
   }
@@ -229,7 +237,9 @@ function renderAreas(){
     paint(".weather",weatherRewards.map(item=>{
       const active=area===latestFlowerArea()&&availability(item)==="active"&&pending?.kind!==item.id;
       const kind=item.id==="sun"?"sun":"rain";
-      scene.querySelector("."+kind+"-cover").style.display=active?"none":"";
+      const painted=scene.classList.contains("painted-sky");
+      scene.querySelector("."+kind+"-cover").style.display=painted&&!active?"":"none";
+      scene.querySelector("."+kind+"-wash").style.display=!painted&&active?"":"none";
       return active?paintedTarget(kind,item.sky[0],item.sky[1],1,item.name,0,"pink",'data-weather="'+item.id+'"'):"";
     }).join(""));
     const items=(kind,art)=>rewardList(kind).map((reward,index)=>{
@@ -270,7 +280,7 @@ function render(){
   $("sound").disabled=busy;
   $("sound").setAttribute("aria-pressed",state.sound);
   $("picker").hidden=!picking;
-  $("rewards").hidden=Boolean(picking);
+  if(!picking&&$("picker").open)$("picker").close();
   $("rewards").innerHTML=rewards.map(item=>{
     const mode=availability(item);
     const badge={ready:"✦",locked:"🔒",active:"✓"}[mode];
@@ -278,8 +288,10 @@ function render(){
     let caption=item.goal;
     if(mode==="active")caption="In the sky today";
     if(mode==="ready")caption=item.sky?"Add to the sky":count>1?count+" to collect":"Choose a color";
+    const dots=mode==="ready"&&!item.sky?'<span class="palette-dots" aria-hidden="true">'+
+      Object.values(palettes[item.id]).map(fill=>'<i style="background:'+fill+'"></i>').join("")+'</span>':"";
     const style=colorStyles[item.id]?.(defaultColors[item.id])??"";
-    return '<button class="reward '+mode+'" data-reward="'+item.id+'" '+(mode!=="ready"||busy?"disabled":"")+'><span class="badge" aria-hidden="true">'+badge+'</span><svg aria-hidden="true" viewBox="'+item.view+'" style="'+style+'"><use href="#'+item.art+'"/></svg>'+item.name+'<small>'+caption+'</small></button>';
+    return '<button class="reward '+mode+'" data-reward="'+item.id+'" '+(mode!=="ready"||busy?"disabled":"")+'><span class="badge" aria-hidden="true">'+badge+'</span><svg aria-hidden="true" viewBox="'+item.view+'" style="'+style+'"><use href="#'+item.art+'"/></svg>'+item.name+dots+'<small>'+caption+'</small></button>';
   }).join("");
   renderAreas();
 }
@@ -473,7 +485,8 @@ function openPicker(item){
     '<button class="swatch" aria-label="'+color[0].toUpperCase()+color.slice(1)+'" data-color="'+color+'" style="background:'+fill+'"><svg width="32" height="32" viewBox="'+item.view+'" aria-hidden="true" style="'+colorStyles[item.id](color)+'"><use href="#'+item.art+'"/></svg></button>'
   ).join("")+'<button class="cancel">Back</button>';
   render();
-  $("colors").querySelector("button").focus();
+  $("picker").showModal?.();
+  $("colors").querySelector("button").focus({preventScroll:true});
 }
 $("rewards").addEventListener("click",e=>{
   const trigger=e.target.closest("[data-reward]");
@@ -484,6 +497,10 @@ $("rewards").addEventListener("click",e=>{
   if(availability(item)!=="ready"){render();return}
   if(item.sky)void activateWeather(item,trigger);
   else openPicker(item);
+});
+$("picker").addEventListener("cancel",event=>{
+  event.preventDefault();
+  $("colors").querySelector(".cancel").click();
 });
 $("colors").addEventListener("click",e=>{
   if(busy||!picking)return;
@@ -496,7 +513,7 @@ $("colors").addEventListener("click",e=>{
   }else if(swatch){
     refreshFromStorage();
     const item=rewards.find(reward=>reward.id===picking);
-    if(availability(item)==="ready")void addReward(picking,swatch.dataset.color,swatch);
+    if(item&&availability(item)==="ready")void addReward(picking,swatch.dataset.color,swatch);
     else{picking=null;render();message("This reward is no longer available today.")}
   }
 });

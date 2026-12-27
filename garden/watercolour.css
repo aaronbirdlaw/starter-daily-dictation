@@ -52,3 +52,14 @@ body{background:#f7f4eb;color:#4c6355}
   #garden-pages .guide{animation:soft 6.6s var(--cycle) ease-in-out infinite!important}
   @keyframes soft{0%,35%,100%{opacity:.14}16%{opacity:1}}
 }
+
+.palette-dots{display:flex;gap:3px;justify-content:center;margin:5px 0}
+.palette-dots i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #72513924}
+#picker{width:min(344px,94vw);max-height:90dvh;border:1px solid #ded2b5;border-radius:26px;padding:19px;background:#fffcef;color:#496453;box-shadow:0 12px 44px #35492840}
+#picker::backdrop{background:#293c3466}
+#palette-title{font-size:20px;margin-bottom:15px}
+#picker #colors{grid-template-columns:repeat(3,1fr);gap:14px 9px;max-width:270px}
+#picker #colors .swatch{max-width:74px;justify-self:center;border:3px solid #fffaf2;box-shadow:0 0 0 1px #73534539,0 3px 5px #795a3524}
+#picker .swatch svg{width:85%;height:85%}
+#picker #colors .cancel{min-width:104px}
+@media(max-height:420px){#picker{width:min(480px,96vw);padding:10px}#picker #colors{max-width:none;grid-template-columns:repeat(6,1fr);gap:6px}}
