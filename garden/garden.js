@@ -52,7 +52,7 @@ const readCompleted=()=>[...new Set(read(completedKey,[]))].sort();
 function read(key,fallback){
   try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
 }
-const load=()=>({flowers:[],bird:[],house:[],butterfly:[],sun:[],rainbow:[],placements:{},sound:true,...read(key,{})});
+const load=()=>({flowers:[],bird:[],house:[],butterfly:[],sun:[],rainbow:[],placements:{},pond:[],sound:true,...read(key,{})});
 let state=load();
 let completed=readCompleted();
 let today=gardenDate();
@@ -62,8 +62,8 @@ function save(){localStorage.setItem(key,JSON.stringify(state))}
 const familyKey="starter-dictation-sync-v1";
 let syncingGarden=false;
 function gardenSnapshot(){
-  const {flowers,bird,house,butterfly,sun,rainbow,placements}=load();
-  return {days:readCompleted(),flowers,bird,house,butterfly,sun,rainbow,placements};
+  const {flowers,bird,house,butterfly,sun,rainbow,placements,pond}=load();
+  return {days:readCompleted(),flowers,bird,house,butterfly,sun,rainbow,placements,pond};
 }
 async function sendGardenSnapshot(body){
   try{
@@ -110,11 +110,11 @@ async function syncGarden(){
     // If another tab or a reward animation changed local data while fetching, retry
     // with the new snapshot on the next poll instead of overwriting the change.
     if(JSON.stringify(gardenSnapshot())!==JSON.stringify(snapshot))return;
-    const {days,flowers,bird,house,butterfly,sun,rainbow,placements={}}=garden;
-    const synced={days,flowers,bird,house,butterfly,sun,rainbow,placements};
+    const {days,flowers,bird,house,butterfly,sun,rainbow,placements={},pond=snapshot.pond}=garden;
+    const synced={days,flowers,bird,house,butterfly,sun,rainbow,placements,pond};
     if(JSON.stringify(synced)===JSON.stringify(snapshot))return;
     localStorage.setItem(completedKey,JSON.stringify(days));
-    localStorage.setItem(key,JSON.stringify({flowers,bird,house,butterfly,sun,rainbow,placements,sound:load().sound}));
+    localStorage.setItem(key,JSON.stringify({flowers,bird,house,butterfly,sun,rainbow,placements,pond,sound:load().sound}));
     refreshGarden();
   }catch{
     status.textContent="Garden sync unavailable. Saved on this device. Retrying…";
@@ -532,6 +532,7 @@ function refreshGarden(){
   if(busy)return;
   refreshFromStorage();
   render();
+  window.dispatchEvent(new Event("garden-refresh"));
 }
 window.addEventListener("storage",event=>{
   if(event.key===null||[completedKey,key].includes(event.key))refreshGarden();

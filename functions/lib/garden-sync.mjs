@@ -36,8 +36,18 @@ function mergePlacements(saved,incoming) {
 export function mergeGarden(saved, incoming) {
   const flowers = mergeDailyRewards(saved?.flowers, incoming?.flowers);
   const butterfly = mergeDailyRewards(saved?.butterfly, incoming?.butterfly);
+  const days = mergeDates(mergeDates(saved?.days, incoming?.days), [...flowers, ...butterfly].map(reward => reward.day));
+  const eligible = new Set(days);
+  const pond = new Map();
+  for (const claim of [...asArray(saved?.pond), ...asArray(incoming?.pond)]) {
+    if (eligible.has(claim?.day) && !pond.has(claim.day) &&
+        ['goldfish','frog','turtle','duck','tadpole'].includes(claim.kind)) {
+      pond.set(claim.day, {day:claim.day, kind:claim.kind});
+    }
+  }
   return {
-    days: mergeDates(mergeDates(saved?.days, incoming?.days), [...flowers, ...butterfly].map(reward => reward.day)),
+    days,
+    pond: [...pond.values()].sort((a,b)=>a.day.localeCompare(b.day)),
     flowers,
     butterfly,
     placements: mergePlacements(saved?.placements,incoming?.placements),

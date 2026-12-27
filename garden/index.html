@@ -47,6 +47,7 @@
 @media(prefers-reduced-motion:reduce){.flutter,.sun-rays,.rainbow-drift,.rainbow-sparkle,.perched-bird{animation:none}}
 </style>
 <link rel="stylesheet" href="cottage.css?v=12">
+<link rel="stylesheet" href="pond.css?v=1">
 </head>
 <body>
 <main>
@@ -88,6 +89,23 @@
   <button class="sound" id="sound" aria-pressed="true">♪ Sound on</button>
 </div>
 <div class="garden-pages" id="garden-pages" tabindex="0" aria-label="Garden scenes"></div>
+<button type="button" class="pond-portal" id="pond-entry" aria-haspopup="dialog" aria-label="Pond Friends"><svg viewBox="0 0 96 70" aria-hidden="true"><g  transform="translate(48 33)">
+  <ellipse class="pond-portal-halo" cx="0" cy="1" rx="44" ry="20" fill="#fff0a8" stroke="#fff5c6" stroke-width="3"/>
+  <path d="M-42 4q-5-15 14-20q12-3 23 0q14 2 20-3q16-8 29 4q13 14-3 26q-10 7-29 3q-10-2-25 3q-25 4-29-13Z" fill="#9cad66" stroke="#688c58" stroke-width="2.3"/>
+  <path d="M-36 3q-5-12 11-15q10-3 21 0q13 2 20-2q14-7 24 3q10 10-2 18q-9 6-26 3q-12-2-27 3q-18 3-21-10Z" fill="#93d1da" stroke="#719b94" stroke-width="1.9"/>
+  <path d="M-25 0q11 3 19-1m20 6q10-2 14-5" fill="none" stroke="#e4f5eb" stroke-width="1.5" stroke-linecap="round"/>
+  <ellipse class="pond-portal-ripple" cx="-12" cy="0" rx="19" ry="6" fill="none" stroke="#fff9df" stroke-width="1.9"/>
+  <ellipse class="pond-portal-ripple drift-later" cx="16" cy="4" rx="15" ry="4.5" fill="none" stroke="#eff9ea" stroke-width="1.7"/>
+  <g class="pond-portal-bubbles" fill="#d9faf2" stroke="#fff9df" stroke-width="1.35">
+    <circle cx="10" cy="1" r="2.8"/><circle cx="2" cy="5" r="1.65"/>
+  </g>
+  <path class="pond-portal-pad" d="M18-2q-10 1-12-4q2-5 11-5q7 0 9 3l-6 2l6 2q-4 3-8 2Z" fill="#a5c673" stroke="#78955a" stroke-width="1"/>
+  <path class="pond-portal-flower" d="M-19-10q-5-1-6-5q4-1 6 0q-2-5 2-7q5 2 4 6q4-3 7 0q-2 6-10 6Z" fill="#f1aac3" stroke="#a2737a" stroke-width="1"/>
+  <path class="pond-portal-spark" d="M32-28q1 5 6 6q-5 1-6 6q-1-5-6-6q5-1 6-6Z" fill="#ffe28e" stroke="#ad8556" stroke-width="1"/>
+  <path d="M0 11v11" stroke="#a57954" stroke-width="3" stroke-linecap="round"/>
+  <rect x="-41" y="17" width="82" height="19" rx="7" fill="#f8e4bb" stroke="#9d7756" stroke-width="1.6"/>
+  <text x="0" y="30.5" text-anchor="middle" font-size="10.5" font-weight="750" fill="#604632">Pond Friends</text>
+</g></svg><span class="pond-mail-dot" hidden></span></button>
 </div>
 <div class="area-nav" id="area-nav" hidden>
   <button type="button" id="previous-area" aria-label="Previous garden area">‹</button>
@@ -509,6 +527,42 @@
 <circle cx="-11" cy="-7" r="2" fill="#fff4de" stroke="none" /><circle cx="11" cy="-7" r="2" fill="#fff4de" stroke="none" />
 </g>
 </g><g id="sprout-bloom" class="room-bloom"><use href="#petal" color="#edacc5" transform="translate(183 332) scale(.75)" /></g><g id="water-drops" class="room-fx"><g fill="#7cbfdc" stroke="#6a9bb0" stroke-width="1.1"><path d="M250 435q-11 9-6 13q7 3 6-13Z" /><path d="M236 449q-11 13-4 16q8 1 4-16Z" /><path d="M254 457q-8 9-4 13q6 1 4-13Z" /><path d="M224 461q-8 13-2 14q6-1 2-14Z" /></g></g><g id="butterfly-trail" class="room-fx"><path d="M416 347c-6-28-53-45-64-16c-10 24 37 18 26-2c-7-12-32-1-19 16" stroke="#ba92c8" stroke-width="2" stroke-dasharray="3 5" /></g></g><g id="sprout-sparkles" class="room-sparkles"><use href="#spark" transform="translate(155 344) scale(0.66)" /><use href="#spark" transform="translate(144 354) scale(0.34)" /><use href="#spark" transform="translate(165 336) scale(0.42)" /></g><g id="watering-can-sparkles" class="room-sparkles"><use href="#spark" transform="translate(270 416) scale(0.66)" /><use href="#spark" transform="translate(259 426) scale(0.34)" /><use href="#spark" transform="translate(280 408) scale(0.42)" /></g><g id="butterfly-prop-sparkles" class="room-sparkles"><use href="#spark" transform="translate(444 330) scale(0.66)" /><use href="#spark" transform="translate(433 340) scale(0.34)" /><use href="#spark" transform="translate(454 322) scale(0.42)" /></g></g><text x="280" y="70" text-anchor="middle" fill="#543821" font-family="inherit" font-size="30" font-weight="700">Greenhouse</text><rect x="14" y="14" width="532" height="580" rx="34" fill="none" stroke="#674a33" stroke-width="2.5" /></svg><button type="button" class="cottage-prop" data-prop="sprout" aria-label="Seedling" style="--x:32.86%;--y:61.02%;--w:13.57%;--h:14.14%"></button><button type="button" class="cottage-prop" data-prop="watering-can" aria-label="Watering can" style="--x:53.93%;--y:73.68%;--w:16.07%;--h:11.51%"></button><button type="button" class="cottage-prop" data-prop="butterfly-prop" aria-label="Butterfly" style="--x:73.93%;--y:57.24%;--w:13.04%;--h:9.54%"></button></template>
-<script src="garden.js?v=13"></script>
+<dialog id="pond-room" aria-label="Pond Friends">
+  <div class="pond-scene">
+    <svg viewBox="0 0 560 672" preserveAspectRatio="none" class="pond-art" aria-hidden="true"><defs><image id="spring-sheet" width="1254" height="1254" href="spring.webp"/><clipPath id="cut-duck"><path d="M176 342 Q169 310 189 317 Q217 344 242 340 C211 295 255 244 302 234 Q284 210 319 224 Q341 193 343 233 Q390 249 400 285 Q433 313 371 359 Q397 427 280 431 Q152 436 154 360 Q154 326 176 342Z"/></clipPath><g id="pond-duck"><g transform="scale(0.32) translate(-283 -321)"><g clip-path="url(#cut-duck)"><use href="#spring-sheet"/></g></g></g><clipPath id="cut-frog"><path d="M895 312 C889 267 949 263 960 303 L991 306 C1010 267 1067 291 1055 334 Q1084 368 1050 395 C1107 413 1054 481 998 475 Q983 494 968 467 L953 466 Q932 493 913 471 C858 479 830 409 887 395 Q845 344 895 312Z"/></clipPath><g id="pond-frog"><g transform="scale(0.34) translate(-972 -378)"><g clip-path="url(#cut-frog)"><use href="#spring-sheet"/></g></g></g><clipPath id="cut-goldfish"><path d="M552 553 C477 399 658 403 626 505 C743 482 776 614 683 635 Q682 671 637 664 L648 639 L635 637 Q607 697 542 669 L573 625 Q512 647 537 607 C498 700 457 633 394 650 Q352 643 384 628 Q405 573 449 571 C411 560 401 502 370 556 Q327 559 406 490 Q452 422 515 515 Q529 546 552 553Z"/></clipPath><g id="pond-goldfish"><g transform="scale(0.27) translate(-546 -556)"><g clip-path="url(#cut-goldfish)"><use href="#spring-sheet"/></g></g></g><clipPath id="cut-turtle"><path d="M111 771 Q125 695 216 697 Q255 692 287 727 C337 663 435 749 401 790 Q385 807 357 814 Q390 862 349 874 Q336 874 326 831 L288 846 Q256 893 215 891 Q193 886 230 850 L155 826 Q112 862 72 838 Q73 819 120 804 L109 795 Q54 792 111 771Z"/></clipPath><g id="pond-turtle"><g transform="scale(0.29) translate(-239 -795)"><g clip-path="url(#cut-turtle)"><use href="#spring-sheet"/></g></g></g><clipPath id="cut-tadpole"><path d="M768 779 C820 790 782 720 869 739 Q896 715 910 728 Q901 764 855 770 C819 781 847 828 775 817 C691 892 605 800 694 760 Q734 745 768 779Z"/></clipPath><g id="pond-tadpole"><g transform="scale(0.33) translate(-780 -788)"><g clip-path="url(#cut-tadpole)"><use href="#spring-sheet"/></g></g></g><clipPath id="cut-mail"><path d="M854 1046 Q858 1031 907 1011 Q904 824 1002 834 L1115 831 Q1113 781 1132 781 L1198 768 Q1214 764 1206 837 L1176 840 Q1250 847 1236 1024 L1198 1034 Q1225 1071 1157 1075 L1114 1109 L1119 1158 Q1156 1145 1164 1163 L1178 1148 Q1242 1130 1199 1172 L1114 1216 L1114 1254 H1044 L1046 1181 Q981 1215 1001 1175 L1045 1159 L1045 1067 Q870 1136 854 1046Z"/></clipPath><g id="pond-mail"><g transform="scale(1) translate(-1045 -1007)"><g clip-path="url(#cut-mail)"><use href="#spring-sheet"/></g></g></g><path id="pond-spark" d="M0-15 Q2-2 14 0 Q2 2 0 15 Q-2 2-14 0 Q-2-2 0-15" fill="#fffecd" stroke="#ffce53" stroke-width="1"/></defs><image href="pond.webp" width="560" height="672" preserveAspectRatio="none"/><g transform="translate(212 181)"><use href="#pond-spark" class="shine" style="animation-delay:-0s"/></g><g transform="translate(84 316)"><use href="#pond-spark" class="shine" style="animation-delay:-0.44s"/></g><g transform="translate(226 500)"><use href="#pond-spark" class="shine" style="animation-delay:-0.88s"/></g><g transform="translate(408 334)"><use href="#pond-spark" class="shine" style="animation-delay:-1.32s"/></g><g transform="translate(525 246)"><use href="#pond-spark" class="shine" style="animation-delay:-1.76s"/></g><g transform="translate(160 282)"><use href="#pond-spark" class="shine" style="animation-delay:-2.2s"/></g><g fill="none" stroke="#e5fff7" stroke-width="2"><ellipse class="pond-water-ring" cx="124" cy="220" rx="41" ry="10"/><ellipse class="pond-water-ring" cx="252" cy="349" rx="41" ry="10"/><ellipse class="pond-water-ring" cx="110" cy="467" rx="41" ry="10"/><ellipse class="pond-water-ring" cx="309" cy="456" rx="41" ry="10"/><ellipse class="pond-water-ring" cx="434" cy="260" rx="41" ry="10"/></g><g id="pond-animation-layer" pointer-events="none">
+  <g id="pond-flight"></g>
+  <ellipse id="pond-splash" cx="248" cy="407" rx="20" ry="8" fill="none" stroke="#fff7dd" stroke-width="3" opacity="0"/>
+</g>
+</svg>
+    <div id="pond-pad-controls">
+      <button type="button" class="pond-pad-button pond-hit" data-pond-pad="286,160" aria-label="Water lily 1" style="--pad-x:51.07142857142858%;--pad-y:23.80952380952381%"></button><button type="button" class="pond-pad-button pond-hit" data-pond-pad="37,274" aria-label="Water lily 2" style="--pad-x:6.607142857142858%;--pad-y:40.773809523809526%"></button><button type="button" class="pond-pad-button pond-hit" data-pond-pad="516,327" aria-label="Water lily 3" style="--pad-x:92.14285714285715%;--pad-y:48.660714285714285%"></button><button type="button" class="pond-pad-button pond-hit" data-pond-pad="432,248" aria-label="Water lily 4" style="--pad-x:77.14285714285715%;--pad-y:36.904761904761905%"></button></div>
+    <div id="pond-friends"></div>
+    <div id="pond-bubbles"></div>
+    <button type="button" class="pond-mailbox pond-hit" id="pond-mail-button" aria-label="Open mailbox">
+      <svg viewBox="-210 -250 420 500" aria-hidden="true"><g class="spring-box"><use href="#pond-mail"/>
+<g class="empty-inbox" transform="translate(-1045 -1007)">
+  <defs>
+    <linearGradient id="inbox-shade" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#713588"/><stop offset=".6" stop-color="#51266e"/><stop offset="1" stop-color="#864b96"/>
+    </linearGradient>
+    <linearGradient id="inbox-base" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#764490"/><stop offset="1" stop-color="#cc8fd9"/>
+    </linearGradient>
+  </defs>
+  <path d="M919 1016 L921 934 C924 823 1056 821 1058 937 L1059 1038 Z" fill="url(#inbox-shade)"/>
+  <path d="M919 1013 L963 992 L1059 1007 L1059 1038 Z" fill="url(#inbox-base)"/>
+  <path d="M919 1013 L1059 1036" stroke="#dfa9e9" stroke-width="5" stroke-linecap="round"/>
+</g></g><g transform="translate(-170 -106) scale(2.6)"><use href="#pond-spark" class="shine" style="animation-delay:-0s"/></g><g transform="translate(-115 -166) scale(2.6)"><use href="#pond-spark" class="shine" style="animation-delay:-0.42s"/></g><g transform="translate(-55 -220) scale(2.6)"><use href="#pond-spark" class="shine" style="animation-delay:-0.84s"/></g></svg></button>
+    <button type="button" id="pond-hideout" class="pond-hideout pond-hit" aria-label="Look under the lily pad" hidden></button>
+    <button type="button" class="pond-back" id="pond-back">Back to Garden</button>
+    <section id="pond-letter-overlay" class="pond-letter" aria-label="Mailbox" hidden>
+      <button type="button" id="pond-letter-close" class="pond-letter-close" aria-label="Close letter">×</button>
+      <div id="pond-letter-content"></div>
+    </section>
+    <p id="pond-announcement" role="status" class="pond-sr"></p>
+  </div>
+  </dialog>
+<script src="garden.js?v=14"></script>
+<script src="pond.js?v=1"></script>
 </body>
 </html>
