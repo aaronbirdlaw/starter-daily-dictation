@@ -26,6 +26,21 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
     assert(p.reviewIds.some(id=>std.includes(words[id-1000000].text)),'standard words present');
     assert(p.reviewIds.some(id=>!std.includes(words[id-1000000].text)),'bonus words present');
     assert(!w.document.querySelector('#beeSprintPanel').classList.contains('hidden'));
+    // Sorted imports can put hundreds of short Standard entries first.
+    const grouped=structuredClone(seed);
+    grouped.books[bookId].words.forEach((word,i)=>{word.text=i<140?std[i%std.length]:'elephant'});
+    const sorted=open(grouped);
+    try{
+      for(const limit of [57,40]){
+        if(limit===40)setBudget(sorted.window,limit);
+        const list=state(sorted.window).days[start].reviewIds;
+        const longCount=list.filter(id=>id>=1000140).length;
+        console.log('Grouped fixture',limit,'long',longCount,'short',list.length-longCount);
+        assert(longCount>=Math.floor(limit/3)&&longCount<=Math.ceil(limit*2/3));
+        assert(list.every(id=>id<1000273),'do not skip low-count pool for variety');
+        assert.equal(new Set(list).size,limit);
+      }
+    }finally{sorted.window.close()}
     const first=p.reviewIds[0];click(w,`[data-know="${first}"]`);
     let snapshot=state(w);const before=structuredClone(snapshot.memory);
     setBudget(w,40);p=state(w).days[start];assert.equal(p.reviewIds.length,40);assert(p.doneIds.includes(first));assert.deepEqual(state(w).memory,before,'adjusting volume does not advance memory');

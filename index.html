@@ -252,8 +252,7 @@ function sprintCoverage(s,date){
   return {covered,todayCovered,lastWeak,unfinished};
 }
 function sprintDays(date){return Math.max(0,Math.round((Date.parse(BEE_SPRINT_FINAL)-Date.parse(date))/86400000))}
-function sprintOrder(s,date,pool,coverage,counts){
-  const tier=id=>{
+function sprintTier(s,date,coverage,counts,id){
     const m=s.memory[id],n=reviewCount(s,counts,id),due=m?.nextReview<=date;
     if(!m)return 0;
     if(due&&n===0)return 0;
@@ -262,34 +261,48 @@ function sprintOrder(s,date,pool,coverage,counts){
     if(coverage.lastWeak.has(id)&&due)return 3;
     if(due)return 4;
     return 5;
-  };
+}
+function sprintOrder(s,date,pool,coverage,counts){
+  const tier=id=>sprintTier(s,date,coverage,counts,id);
   return [...pool].sort((a,b)=>tier(a)-tier(b)
     || Number(coverage.unfinished.has(b))-Number(coverage.unfinished.has(a))
     || (s.memory[a]?.nextReview||'').localeCompare(s.memory[b]?.nextReview||'')
     || reviewCount(s,counts,a)-reviewCount(s,counts,b)||a-b);
 }
-function sprintMix(s,ordered,count,already=[]){
-  // Bounded lookahead: every third pick is strictly head-of-queue. Within the
-  // next 12 candidates alternate Standard/Bonus and short/long where possible.
+function sprintMix(ordered,count,already,traits){
+  // Scan the whole leading priority tier, including sorted imports. Take the
+  // oldest queue item every third turn so variety cannot indefinitely defer it.
   const pool=[...ordered],out=[];
-  const category=id=>Number(isBeeBonus(s,id)),long=id=>Number(spellingLength(wordFor(s,id))>=7);
-  let n=already.length,bonus=already.reduce((a,id)=>a+category(id),0),longs=already.reduce((a,id)=>a+long(id),0);
+  const balance=[0,0];
+  function account(id){
+    const {bonus,long}=traits.get(id);
+    balance[0]+=bonus?1:-1;
+    balance[1]+=long?1:-1;
+  }
+  already.forEach(account);
   while(pool.length&&out.length<count){
     let at=0;
     if(out.length%3!==0){
-      const wantBonus=bonus*2<n?1:0,wantLong=longs*2<n?1:0;
+      const tier=traits.get(pool[0]).tier;
       let best=-Infinity;
-      for(let i=0;i<Math.min(12,pool.length);i++){
-        const id=pool[i],score=3*Number(category(id)===wantBonus)+3*Number(long(id)===wantLong)-i*.16;
+      for(let i=0;i<pool.length;i++){
+        const item=traits.get(pool[i]);
+        if(item.tier!==tier)break;
+        const score=(item.bonus?-1:1)*balance[0]+(item.long?-1:1)*balance[1];
         if(score>best){best=score;at=i;}
       }
     }
-    const id=pool.splice(at,1)[0];out.push(id);n++;bonus+=category(id);longs+=long(id);
+    const id=pool.splice(at,1)[0];out.push(id);account(id);
   }
   return out;
 }
 function sprintChoose(s,date,done,cap){
   const coverage=sprintCoverage(s,date),counts=completedReviewCounts(s),book=bookIds(s);
+  const traits=new Map(s.books[s.settings.activeBook].words.map(({id,text})=>[id,{
+    bonus:!BEE_STANDARD.has(text.trim().toLowerCase()),long:spellingLength(text)>=7,
+    tier:sprintTier(s,date,coverage,counts,id)
+  }]));
+  const mix=(pool,limit,prior)=>sprintMix(pool,limit,prior,traits);
   const uncovered=sprintOrder(s,date,book.filter(id=>!done.has(id)&&!coverage.covered.has(id)),coverage,counts);
   const repeat=sprintOrder(s,date,book.filter(id=>!done.has(id)&&coverage.covered.has(id)&&s.memory[id]?.nextReview<=date),coverage,counts);
   // Weak words first within the optional repeat quota; never crowd out the
@@ -299,13 +312,13 @@ function sprintChoose(s,date,done,cap){
   const totalToday=cap+done.size;
   const requiredToday=Math.ceil((uncovered.length+coverage.todayCovered.size)/Math.max(1,sprintDays(date)));
   const coverageSlots=Math.min(cap,uncovered.length,Math.max(0,Math.max(Math.ceil(totalToday*2/3),requiredToday)-coverage.todayCovered.size));
-  const first=sprintMix(s,uncovered,coverageSlots,[...done]);
+  const first=mix(uncovered,coverageSlots,[...done]);
   const picked=new Set(first);
   const remaining=cap-first.length;
-  const second=sprintMix(s,weak,remaining,[...done,...first]);
+  const second=mix(weak,remaining,[...done,...first]);
   const secondSet=new Set(second);
-  const third=sprintMix(s,uncovered.filter(id=>!picked.has(id)),cap-first.length-second.length,[...done,...first,...second]);
-  const fourth=sprintMix(s,other.filter(id=>!secondSet.has(id)),cap-first.length-second.length-third.length,[...done,...first,...second,...third]);
+  const third=mix(uncovered.filter(id=>!picked.has(id)),cap-first.length-second.length,[...done,...first,...second]);
+  const fourth=mix(other.filter(id=>!secondSet.has(id)),cap-first.length-second.length-third.length,[...done,...first,...second,...third]);
   return [...first,...second,...third,...fourth];
 }
 function sprintRemaining(s,date=localDate()){
