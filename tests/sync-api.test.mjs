@@ -173,3 +173,56 @@ try {
   secondPhone.close();
 }
 console.log('PASS: historical practice recovery without the original device');
+
+// The pond shares the garden inventory, including on devices upgraded from pre-pond builds.
+const pondJs = readFileSync(new URL('../garden/pond.js', import.meta.url), 'utf8');
+const startPond = async (w) => {
+  w.HTMLDialogElement.prototype.showModal = function(){this.open=true};
+  w.HTMLDialogElement.prototype.close = function(){this.open=false};
+  run(w,gardenJs);
+  await waitForSync(w);
+  run(w,pondJs);
+  w.document.querySelector('#pond-entry').click();
+  assert(w.document.querySelector('#pond-room').open,'pond opens');
+  assert(!w.document.querySelector('[data-test-action],#all-friends'),'no test controls');
+};
+const one=phone({house:['pink']},[],true),two=phone({},[],true);
+try {
+  await startPond(one);
+  await startPond(two);
+  const mail=w=>w.document.querySelector('#pond-mail-button');
+  const ready=w=>mail(w).hasAttribute('data-new-mail');
+  assert(!ready(one),'no letter before practice');
+  const days=JSON.parse(one.localStorage.getItem(eligibleKey));
+  for(let n=1;n<=6;n++){
+    const day='2031-01-0'+n;
+    for(const w of [one,two])run(w,'gardenDate=()=>'+JSON.stringify(day));
+    days.push(day);
+    one.localStorage.setItem(eligibleKey,JSON.stringify(days));
+    run(one,'refreshGarden()');
+    assert(ready(one),'practice unlocks mail');
+    mail(one).click();
+    one.document.querySelector('#pond-letter-close').click();
+    assert(ready(one),'closing an unread reward preserves it');
+    mail(one).click();
+    const action=one.document.querySelector('#pond-letter-content .pond-action');
+    action.click();action.click();
+    await waitForSync(one);
+    await run(two,'syncGarden()');
+    assert(!ready(one)&&!ready(two),'no letter after claiming');
+    const claims=readGarden(two).pond;
+    assert(claims.length===n && claims[0].kind==='goldfish','one per day, first goldfish');
+    assert(new Set(claims.map(c=>c.kind)).size===Math.min(n,5),'unique first cycle');
+    assert(two.document.querySelectorAll('.pond-friend').length===n,'open pond refreshed');
+    mail(two).click();
+    assert(two.document.querySelectorAll('.pond-archive button').length===n,'old letters accessible');
+    two.document.querySelector('#pond-letter-close').click();
+  }
+  const old=phone({},[],false);
+  try{await startPond(old);assert(readGarden(old).pond.length===6,'restored from family on new device')}finally{old.close()}
+  const {mergeGarden}=await import('../functions/lib/garden-sync.mjs');
+  const saved=readGarden(one).pond;
+  const merged=mergeGarden({days,pond:saved},{pond:[{day:saved[0].day,kind:'duck'},{day:'2032-01-01',kind:'frog'}]});
+  assert(JSON.stringify(merged.pond)===JSON.stringify(saved),'stale and unearned claims ignored');
+}finally{one.close();two.close()}
+console.log('PASS: production pond, previous inventory, 6 days, duplicate claims, mailbox, family sync and restore');

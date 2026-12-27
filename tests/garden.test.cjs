@@ -153,10 +153,13 @@ assert.equal(window.localStorage.getItem(inventoryKey), syncedInventory);
 gardenDoc.querySelector('#next-area').click();
 rewardButton('house').click();
 gardenDoc.querySelector('[data-color="yellow"]').click();
-assert.equal(gardenDoc.querySelectorAll('.cottage-entry').length, 6);
-assert(visited.has(visit(5, '#eab86a')));
-assert.deepEqual(JSON.parse(window.localStorage.getItem(inventoryKey)).house, [...inventory.house, 'yellow']);
+// Following the latest flower can move the viewport. Wait for addReward to finish.
+  setImmediate(() => {
+  assert.equal(gardenDoc.querySelectorAll('.cottage-entry').length, 6);
+  assert(visited.has(visit(5, '#eab86a')));
+  assert.deepEqual(JSON.parse(window.localStorage.getItem(inventoryKey)).house, [...inventory.house, 'yellow']);
 
-window.close();
-practice.window.close();
-console.log('Garden integration checks passed');
+  window.close();
+  practice.window.close();
+  console.log('Garden integration checks passed');
+});
