@@ -48,7 +48,7 @@
 </style>
 <link rel="stylesheet" href="cottage.css?v=12">
 <link rel="stylesheet" href="pond.css?v=1">
-<link rel="stylesheet" href="watercolour.css?v=1">
+<link rel="stylesheet" href="watercolour.css?v=2">
 </head>
 <body>
 <main>
@@ -86,6 +86,12 @@
 <image id="sheet" width="1122" height="1402" href="painting.webp"/><clipPath id="birdMask"><path d="M69 149L86 135Q91 114 107 107C116 74 149 77 151 98L157 102L151 106Q157 146 127 154L126 159L118 155L108 156L103 152L88 148L80 156ZZ"/></clipPath><g id="bird" clip-path="url(#birdMask)"><use href="#sheet"/></g><clipPath id="wingMask"><path d="M91 141C88 123 102 104 116 110C134 119 107 149 91 141Z"/></clipPath><g id="wing" clip-path="url(#wingMask)"><use href="#sheet"/></g><clipPath id="houseMask"><path d="M767 269L810 201L838 194L849 211L849 191L862 189L862 222L904 272L895 272L895 305L778 307L778 273L773 276Z"/></clipPath><g id="house" clip-path="url(#houseMask)"><use href="#sheet"/></g><clipPath id="flowerMask"><path d="M474 405C468 370 513 369 515 401C546 396 559 428 526 431C551 453 511 473 496 449C478 471 439 455 459 432C428 421 445 394 474 405Z"/></clipPath><g id="flower" clip-path="url(#flowerMask)"><use href="#sheet"/></g><clipPath id="stemMask"><path d="M494 435L499 436L491 492Q514 448 537 458Q524 481 491 501L489 509L484 504Q453 485 449 458Q474 454 486 491ZZ"/></clipPath><g id="stem" clip-path="url(#stemMask)"><use href="#sheet"/></g><clipPath id="butterMask"><path d="M497 586Q503 575 527 588Q538 540 545 582Q548 594 531 596Q523 619 497 586Z"/></clipPath><g id="butter" clip-path="url(#butterMask)"><use href="#sheet"/></g><clipPath id="leftMask"><path d="M497 586Q506 577 526 588L533 597Q520 619 497 586Z"/></clipPath><g id="left" clip-path="url(#leftMask)"><use href="#sheet"/></g><clipPath id="rightMask"><path d="M526 588Q538 540 545 582Q548 594 532 596ZZ"/></clipPath><g id="right" clip-path="url(#rightMask)"><use href="#sheet"/></g><radialGradient id="paintLamp"><stop stop-color="#fffefa"/><stop offset=".5" stop-color="#ffdc57" stop-opacity=".88"/><stop offset="1" stop-color="#ffbb3d" stop-opacity="0"/></radialGradient>
 <path id="shine" d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20Z" fill="#fffdea" stroke="#e8af49" stroke-width="2"/>
 
+<filter id="pigment-red" filterUnits="userSpaceOnUse" x="-85" y="-100" width="170" height="200" color-interpolation-filters="sRGB"><feColorMatrix values="0.089 0.122 0.059 0.000 0.730 0.693 0.945 0.462 0.000 -1.100 0.650 0.886 0.433 0.000 -0.970 0 0 0 1 0"/></filter>
+<filter id="pigment-pink" filterUnits="userSpaceOnUse" x="-85" y="-100" width="170" height="200" color-interpolation-filters="sRGB"><feColorMatrix values="0.030 0.041 0.020 0.000 0.910 0.419 0.572 0.279 0.000 -0.270 0.274 0.373 0.183 0.000 0.170 0 0 0 1 0"/></filter>
+<filter id="pigment-yellow" filterUnits="userSpaceOnUse" x="-85" y="-100" width="170" height="200" color-interpolation-filters="sRGB"><feColorMatrix values="0.013 0.018 0.009 0.000 0.960 0.221 0.302 0.147 0.000 0.330 0.653 0.891 0.436 0.000 -0.980 0 0 0 1 0"/></filter>
+<filter id="pigment-green" filterUnits="userSpaceOnUse" x="-85" y="-100" width="170" height="200" color-interpolation-filters="sRGB"><feColorMatrix values="0.518 0.707 0.345 0.000 -0.570 0.195 0.266 0.130 0.000 0.410 0.531 0.725 0.354 0.000 -0.610 0 0 0 1 0"/></filter>
+<filter id="pigment-blue" filterUnits="userSpaceOnUse" x="-85" y="-100" width="170" height="200" color-interpolation-filters="sRGB"><feColorMatrix values="0.607 0.828 0.405 0.000 -0.840 0.340 0.464 0.227 0.000 -0.030 0.079 0.108 0.053 0.000 0.760 0 0 0 1 0"/></filter>
+<filter id="pigment-purple" filterUnits="userSpaceOnUse" x="-85" y="-100" width="170" height="200" color-interpolation-filters="sRGB"><feColorMatrix values="0.337 0.459 0.224 0.000 -0.020 0.515 0.702 0.343 0.000 -0.560 0.086 0.117 0.057 0.000 0.740 0 0 0 1 0"/></filter>
 <radialGradient id="skyWash"><stop offset=".73" stop-color="#d8eafb"/><stop offset="1" stop-color="#d8eafb" stop-opacity="0"/></radialGradient>
 <clipPath id="hillEdge"><path d="M470 130H900V290Q815 263 740 280L630 311Q540 285 470 307Z"/></clipPath>
 </defs></svg>
@@ -104,7 +110,16 @@
 </div>
 <template id="garden-scene">
 <svg class="garden-page" viewBox="0 0 1122 1402" role="group" aria-label="Garden area">
-<image width="1122" height="1402" href="meadow.webp"/>
+<image class="landscape" width="1122" height="1402" preserveAspectRatio="none"/>
+<circle class="sun-wash" cx="918" cy="65" r="30" fill="#ffdf85" opacity=".83"/>
+<g class="rain-wash" fill="none" stroke-width="9" stroke-linecap="round" opacity=".46" pointer-events="none">
+<path stroke="#fcadb5" d="M520 281 Q658 65 800 279"/>
+<path stroke="#ffce94" d="M520 281 Q658 83 800 279"/>
+<path stroke="#fff5a9" d="M520 281 Q658 101 800 279"/>
+<path stroke="#afe2bc" d="M520 281 Q658 119 800 279"/>
+<path stroke="#a2dafa" d="M520 281 Q658 137 800 279"/>
+<path stroke="#c2b6f1" d="M520 281 Q658 155 800 279"/>
+</g>
 <circle class="sun-cover" cx="918" cy="65" r="46" fill="url(#skyWash)"/>
 <g clip-path="url(#hillEdge)" class="rain-cover"><ellipse cx="688" cy="280" rx="236" ry="149" fill="url(#skyWash)"/></g>
 <g class="weather"></g><g class="branch-art"></g><g class="planted"></g><g class="butterflies"></g><g class="milestones"></g>
@@ -112,7 +127,7 @@
 <g class="particles" pointer-events="none"></g>
 </svg></template>
 <div class="panel"><div class="row" id="rewards"></div>
-<div class="picker" id="picker" hidden><strong>Choose a color</strong><div id="colors"></div></div></div>
+<dialog class="picker" id="picker" aria-labelledby="palette-title" hidden><strong id="palette-title">Choose a color</strong><div id="colors"></div></dialog></div>
 </section>
 <section class="controls" aria-label="Garden summary">
 <div class="summary"><a class="back-to-practice" href="../">Back to practice</a><span id="flower-count"></span></div>
@@ -543,7 +558,7 @@
     <p id="pond-announcement" role="status" class="pond-sr"></p>
   </div>
   </dialog>
-<script src="garden.js?v=15"></script>
+<script src="garden.js?v=16"></script>
 <script src="pond.js?v=1"></script>
 </body>
 </html>
