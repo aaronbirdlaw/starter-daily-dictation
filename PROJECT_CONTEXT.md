@@ -1,5 +1,14 @@
 # Project Context
 
+## Spelling Bee 决赛冲刺（2026-12-27 至 2027-01-16）
+
+- 仅在 Spelling Bee 且原新词目标为19，或至少100词且80%已学的大型词库启用；1月17日自动恢复常规模式，其他词库不变。每天默认总量57，今日可单独调为0–57（次日恢复57），不改旧新词设置。
+- 本轮覆盖以12月27日起实际完成的新词或复习去重计算，目标为决赛前每个当前词库词至少接触一次；实际完成复习历史（阶段作为兼容下限）决定低频优先级。未覆盖词优先；无/一次/两次且到期、薄弱及其他到期词依次排，未到期的未覆盖词也纳入。保留原到期日期、完成记录与独立词库。
+- 每日未覆盖配额至少约2/3，并根据剩余天数动态提高；其余优先最新标记薄弱且到期的词，不足用未覆盖及其他到期词补齐。跨频次混排，普通词和长词（7字母起）各以25%为目标，尽量保持20%–30%。未覆盖词按各组剩余数量动态分摊，计算时计入今日已完成和薄弱复习词。普通词目前均为短词。各组内按低频、逾期顺序选取，候选不足时由其余组补足。mixVersion=2 首次重排保留今日已完成词和预算。已完成不重复占用新名额；中断、调量、跨设备合并不提前推进记忆。
+- 今日预算随日记录 sprintPlan 同步，以最近修改时间合并；旧客户端缺字段不会覆盖。今日在途列表保持稳定，只在剩余容量变化、首次升级或冲突时重新计算。风险展示独立词覆盖、剩余容量、缓冲/缺口、理论最早覆盖日期；分别预估次日恢复57与维持所选数量的容量，不代表实际掌握或保证完成。
+- 冲刺不自动额外加练，考试日保留为休息/比赛日。
+
+
 ## 新词优先与词库统计（覆盖下面旧排程规则）
 
 - 每日新词设定是目标，不是由复习挤占的上限。词库新词足够时先保证目标，再用建议总量（公式不变）的余额安排复习。所有已到期的首次复习优先（包括以前未排上的词），其余再排，每组按原到期日期从早到晚；排不下的保留原到期日，后续继续排队。
@@ -101,3 +110,4 @@ The custom bank named Spelling Bee uses the supplied photo's Parts 1–4 as stan
 ## Daily review batches (supersedes prior unlimited daily-list rule)
 
 Today is limited to the suggested total. All due first reviews come before repeat reviews, oldest due first within each group. Preserve completed items even after lowering the target. Excess reviews remain in memory at their original dates and appear as a separate backlog count. Completing today succeeds even with backlog. Continue review explicitly adds up to five words; the per-day extraReview allowance defaults to zero and synchronizes by maximum, never sum. No automatic refill on completion or sync. Memory and existing dates are never reset.
+

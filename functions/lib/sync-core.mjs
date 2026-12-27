@@ -33,6 +33,7 @@ export function normalizeState(value, date) {
   for (const day of Object.values(state.days)) {
     if (!day || typeof day !== 'object') continue;
     const completed = new Set(ids(day.doneIds));
+    if(day.sprintPlan && (!/^book-[a-z0-9-]{8,80}$/.test(day.sprintPlan.bookId)||!Number.isInteger(day.sprintPlan.budget)||day.sprintPlan.budget<0||day.sprintPlan.budget>57||!Number.isFinite(Date.parse(day.sprintPlan.updatedAt)))) delete day.sprintPlan;
     day.completedNewIds = ids([...(day.completedNewIds || []), ...ids(day.newIds).filter(id => completed.has(id))]);
     day.completedReviewIds = ids([...(day.completedReviewIds || []), ...ids(day.reviewIds).filter(id => completed.has(id))]);
   }
@@ -152,7 +153,9 @@ export function mergeState(serverValue, clientValue, date) {
     const notConfidentIds = ids([...(left.notConfidentIds || []), ...(right.notConfidentIds || [])]).filter(id => doneIds.includes(id));
     const completedNewIds = ids([...(left.completedNewIds || []), ...(right.completedNewIds || []), ...newIds.filter(id => doneIds.includes(id))]);
     const completedReviewIds = ids([...(left.completedReviewIds || []), ...(right.completedReviewIds || []), ...reviewIds.filter(id => doneIds.includes(id))]);
+    const sprintPlan = !left.sprintPlan ? right.sprintPlan : !right.sprintPlan ? left.sprintPlan : right.sprintPlan.updatedAt >= left.sprintPlan.updatedAt ? right.sprintPlan : left.sprintPlan;
     merged.days[key] = {
+      ...(sprintPlan ? {sprintPlan} : {}),
       date: key,
       extraReview: Math.min(495, Math.max(0, Math.floor(Number(left.extraReview) || 0), Math.floor(Number(right.extraReview) || 0))),
       newIds,
@@ -206,4 +209,5 @@ export async function codeHash(code) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
 }
+
 
