@@ -1,0 +1,54 @@
+body{background:#f7f4eb;color:#4c6355}
+.garden{border:1px solid #d9d8bd;background:#fffdf5}
+.garden h1{position:static;margin:14px 0 7px;font:italic 29px/1.1 Georgia,serif;color:#486552}
+.garden .scene-controls{position:static;margin:0 8px 9px;display:flex;justify-content:center}
+.garden .garden-page{aspect-ratio:1122/1402}
+.garden .scene{background:#e4efcd}
+.wc-target{cursor:pointer;touch-action:manipulation;outline:none}
+.wc-target:focus-visible>rect{stroke:#627464;stroke-width:4}
+#pond-entry{right:0;bottom:2%;width:37%;height:14%;border-radius:50%}
+#pond-entry .pond-mail-dot{right:10%;top:12%;animation:lit 1s infinite alternate}
+#pond-room{background:#fffbee;color:#516658}
+#pond-room .pond-friend-swimmer svg,#pond-room .spring-box,#pond-room .friend-idle,#pond-flight{filter:saturate(.56) contrast(.81) brightness(1.13)}
+#pond-room .pond-back{color:#476a5e;border-color:#aab995;box-shadow:0 3px #607f6530}
+.garden-page[aria-hidden=true] *{animation-play-state:paused!important}
+.art{pointer-events:none}
+#garden-pages .off{display:none}
+.hop,.flap,.sway,.hover,.a,.b,.houseBeat,.warm,.smoke,.solar,.twinkle,.waves,.ribbon{animation-delay:var(--delay)}
+.hop{transform-origin:0 37px;animation:hop 3.2s var(--delay) infinite ease-in-out}
+.flap{animation:flap 3.2s var(--delay) infinite}
+.flying .flap{animation:beat .22s infinite alternate}
+.sway{transform-origin:-5px 66px;animation:sway 2.8s var(--delay) infinite alternate ease-in-out}
+.bud{transform-origin:0 -19px}
+.a,.b{animation:fold 1.25s var(--delay) infinite alternate ease-in-out}
+.hover{animation:drift 3.7s var(--delay) infinite ease-in-out}
+.houseBeat{transform-origin:0 56px;animation:invite 3.4s var(--delay) infinite ease-in-out}
+.warm{animation:lit 1.15s var(--delay) infinite alternate}
+.smoke{opacity:0;animation:puff 2.3s var(--delay) infinite ease-out}
+.smoke.second{animation-delay:calc(var(--delay) - 1.15s)}
+.twinkle{animation:meadowGlimmer 1.65s var(--delay) infinite ease-in-out}
+.twinkle.late{animation-delay:calc(var(--delay) - .83s)}
+.twinkle.guide{animation:guide 6.6s var(--cycle) infinite ease-in-out}
+.waves{animation:ring 2.4s infinite ease-out}
+.solar{animation:sunny 3s infinite ease-in-out}
+.ribbon{stroke-dasharray:48 380;animation:rain 3.5s linear infinite}
+@keyframes hop{0%,32%,66%,100%{transform:none}15%{transform:rotate(8deg)}45%{transform:translateY(-18px) rotate(-6deg)}54%{transform:scale(1.08,.92)}}
+@keyframes flap{0%,32%,60%,100%{transform:none}45%{transform:rotate(42deg)}}
+@keyframes beat{to{transform:rotate(90deg)}}
+@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes fold{0%,55%{transform:scaleX(1)}30%,90%{transform:scaleX(.45)}}
+@keyframes drift{0%,100%{transform:translate(-12px,7px) rotate(-9deg)}50%{transform:translate(13px,-16px) rotate(14deg)}}
+@keyframes lit{from{opacity:.12}to{opacity:.95}}
+@keyframes invite{0%,38%,100%{transform:none}10%,27%{transform:translateY(-8px) scale(1.065)}18%{transform:scale(1.02,.99)}}
+@keyframes puff{0%{opacity:.3;transform:scale(.7);transform-origin:20px -62px}35%{opacity:.95}100%{opacity:0;transform:translate(23px,-75px) scale(1.7);transform-origin:20px -62px}}
+@keyframes meadowGlimmer{0%,100%{opacity:.25;transform:scale(.52)}50%{opacity:1;transform:scale(1.28) rotate(15deg)}}
+@keyframes guide{0%,28%,100%{opacity:0;transform:scale(.15)}10%,21%{opacity:1;transform:scale(1.3)}16%{opacity:.65;transform:scale(.68)}}
+@keyframes ring{from{opacity:.96;transform:scale(.6)}to{opacity:0;transform:scale(1.8)}}
+@keyframes sunny{0%,100%{opacity:.4;transform:scale(.83)}50%{opacity:1;transform:scale(1.14) rotate(18deg)}}
+@keyframes rain{from{stroke-dashoffset:55}to{stroke-dashoffset:-375}}
+@media(prefers-reduced-motion:reduce){#garden-pages *{animation:none!important}.guide{opacity:.42}}
+@media(prefers-reduced-motion:reduce){
+  #garden-pages .twinkle:not(.guide),#garden-pages .warm{animation:lit 1.8s ease-in-out infinite alternate!important}
+  #garden-pages .guide{animation:soft 6.6s var(--cycle) ease-in-out infinite!important}
+  @keyframes soft{0%,35%,100%{opacity:.14}16%{opacity:1}}
+}
