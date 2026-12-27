@@ -269,40 +269,47 @@ function sprintOrder(s,date,pool,coverage,counts){
     || (s.memory[a]?.nextReview||'').localeCompare(s.memory[b]?.nextReview||'')
     || reviewCount(s,counts,a)-reviewCount(s,counts,b)||a-b);
 }
-function sprintMix(ordered,count,already,traits){
-  // Scan the whole leading priority tier, including sorted imports. Take the
-  // oldest queue item every third turn so variety cannot indefinitely defer it.
-  const pool=[...ordered],out=[];
-  const balance=[0,0];
-  function account(id){
-    const {bonus,long}=traits.get(id);
-    balance[0]+=bonus?1:-1;
-    balance[1]+=long?1:-1;
+// All current Standard entries are short. Target 1/4 Standard, 1/4 long
+// Bonus, 1/2 short Bonus. Keep the original ranking inside each queue.
+function sprintMix(ordered,count,already,groups,spread=false){
+  const queues=[[],[],[]],used=[0,0,0],weights=[.25,.25,.5];
+  ordered.forEach((id,rank)=>queues[groups.get(id)].push({id,rank}));
+  for(const id of already)used[groups.get(id)]++;
+  let prior=already.length;
+  if(spread&&count>0){
+    // Pace first coverage by remaining stock, so long words do not pile up
+    // on the last day. Include completed words and reserved weak repeats.
+    const total=prior+count;
+    for(const g of [0,1]){
+      const quota=Math.max(Math.ceil(.2*total)-used[g],
+        Math.min(Math.floor(.3*total)-used[g],Math.round(queues[g].length*count/ordered.length)));
+      weights[g]=quota/count;
+    }
+    weights[2]=(count-Math.round(weights[0]*count)-Math.round(weights[1]*count))/count;
+    used.fill(0);prior=0;
   }
-  already.forEach(account);
-  while(pool.length&&out.length<count){
-    let at=0;
-    if(out.length%3!==0){
-      const tier=traits.get(pool[0]).tier;
-      let best=-Infinity;
-      for(let i=0;i<pool.length;i++){
-        const item=traits.get(pool[i]);
-        if(item.tier!==tier)break;
-        const score=(item.bonus?-1:1)*balance[0]+(item.long?-1:1)*balance[1];
-        if(score>best){best=score;at=i;}
+  const out=[];
+  while(out.length<count){
+    let best=null,deficit=-Infinity;
+    for(let g=0;g<3;g++){
+      const head=queues[g][0];
+      if(!head)continue;
+      const gap=(prior+out.length+1)*weights[g]-used[g];
+      if(gap>deficit||(gap===deficit&&head.rank<best.rank)){
+        best=head;deficit=gap;
       }
     }
-    const id=pool.splice(at,1)[0];out.push(id);account(id);
+    if(!best)break;
+    const group=groups.get(best.id);
+    queues[group].shift();used[group]++;out.push(best.id);
   }
   return out;
 }
 function sprintChoose(s,date,done,cap){
   const coverage=sprintCoverage(s,date),counts=completedReviewCounts(s),book=bookIds(s);
-  const traits=new Map(s.books[s.settings.activeBook].words.map(({id,text})=>[id,{
-    bonus:!BEE_STANDARD.has(text.trim().toLowerCase()),long:spellingLength(text)>=7,
-    tier:sprintTier(s,date,coverage,counts,id)
-  }]));
-  const mix=(pool,limit,prior)=>sprintMix(pool,limit,prior,traits);
+  const groups=new Map(s.books[s.settings.activeBook].words.map(({id,text})=>[id,
+    BEE_STANDARD.has(text.trim().toLowerCase())?0:spellingLength(text)>=7?1:2
+  ]));
   const uncovered=sprintOrder(s,date,book.filter(id=>!done.has(id)&&!coverage.covered.has(id)),coverage,counts);
   const repeat=sprintOrder(s,date,book.filter(id=>!done.has(id)&&coverage.covered.has(id)&&s.memory[id]?.nextReview<=date),coverage,counts);
   // Weak words first within the optional repeat quota; never crowd out the
@@ -312,14 +319,15 @@ function sprintChoose(s,date,done,cap){
   const totalToday=cap+done.size;
   const requiredToday=Math.ceil((uncovered.length+coverage.todayCovered.size)/Math.max(1,sprintDays(date)));
   const coverageSlots=Math.min(cap,uncovered.length,Math.max(0,Math.max(Math.ceil(totalToday*2/3),requiredToday)-coverage.todayCovered.size));
-  const first=mix(uncovered,coverageSlots,[...done]);
-  const picked=new Set(first);
-  const remaining=cap-first.length;
-  const second=mix(weak,remaining,[...done,...first]);
-  const secondSet=new Set(second);
-  const third=mix(uncovered.filter(id=>!picked.has(id)),cap-first.length-second.length,[...done,...first,...second]);
-  const fourth=mix(other.filter(id=>!secondSet.has(id)),cap-first.length-second.length-third.length,[...done,...first,...second,...third]);
-  return [...first,...second,...third,...fourth];
+  // Reserve coverage before repeats. Account for the composition of
+  // weak repeats when filling the remaining slots with distinct words.
+  const completed=[...done];
+  const retries=sprintMix(weak,cap-coverageSlots,completed,groups);
+  const fresh=sprintMix(uncovered,Math.min(uncovered.length,cap-retries.length),[...completed,...retries],groups,true);
+  const selected=[...fresh,...retries];
+  const extra=sprintMix(other,cap-selected.length,[...completed,...selected],groups);
+  // Interleave all three sources without changing the selected set.
+  return sprintMix([...selected,...extra],cap,completed,groups);
 }
 function sprintRemaining(s,date=localDate()){
   const coverage=sprintCoverage(s,date);
@@ -371,12 +379,12 @@ function ensure(s,force=false){
     const priorPending=[...new Set([...(old?.reviewIds||[]),...(old?.newIds||[])])].filter(id=>activeIds.has(id)&&!done.has(id));
     // Keep the in-progress sheet stable across polling/reloads. A change in
     // capacity, first upgrade or conflicting merged plan is reallocated.
-    const picks=currentPlan&&priorPending.length===capacity
+    const picks=currentPlan?.mixVersion===2&&priorPending.length===capacity
       ?priorPending:sprintChoose(s,date,done,capacity);
     const newIds=[...keepNew,...picks.filter(id=>!s.memory[id])];
     const reviewIds=[...keepReview,...picks.filter(id=>!!s.memory[id])];
     const all=[...reviewIds,...newIds];
-    s.days[date]={date,newIds,reviewIds,extraReview:0,completedNewIds,completedReviewIds,doneIds:[...done].filter(id=>all.includes(id)),notConfidentIds:(old?.notConfidentIds||[]).filter(id=>done.has(id)&&all.includes(id)),completed:all.length>0&&all.every(id=>done.has(id)),sprintPlan:currentPlan||{bookId:s.settings.activeBook,budget,updatedAt:date+'T00:00:00.000Z'}};
+    s.days[date]={date,newIds,reviewIds,extraReview:0,completedNewIds,completedReviewIds,doneIds:[...done].filter(id=>all.includes(id)),notConfidentIds:(old?.notConfidentIds||[]).filter(id=>done.has(id)&&all.includes(id)),completed:all.length>0&&all.every(id=>done.has(id)),sprintPlan:{...(currentPlan||{bookId:s.settings.activeBook,budget,updatedAt:date+'T00:00:00.000Z'}),mixVersion:2}};
     return s;
   }
   const due=dueIds(s,date).filter(id=>!done.has(id));
@@ -526,7 +534,7 @@ document.querySelector('#continueReview').classList.toggle('hidden',sprint||!d.c
 document.querySelector('#continueReview').textContent=`继续复习 ${Math.min(5,backlog)} 个`;
 if(!sprint&&isBeeBook(store)&&d.newIds.length){const bonus=d.newIds.filter(id=>isBeeBonus(store,id)).length;document.querySelector('#heroCopy').textContent+=` 今日新词：标准词 ${d.newIds.length-bonus} 个，Bonus ${bonus} 个；目标比例 ${beeRatioLabel(store)}（已完成项目保留）。`}
 if(sprint){
-  document.querySelector('#heroCopy').textContent=`今天计划 ${budget} 词，已完成 ${d.doneIds.length}，剩余 ${all.length-d.doneIds.length}。低频和逾期优先，长短与标准/Bonus 穿插；未完成不会算作已复习。`;
+  document.querySelector('#heroCopy').textContent=`今天计划 ${budget} 词，已完成 ${d.doneIds.length}，剩余 ${all.length-d.doneIds.length}。普通词 ${all.filter(id=>!isBeeBonus(store,id)).length} 个，长词 ${all.filter(id=>spellingLength(wordFor(store,id))>=7).length} 个。两项各争取占 20%–30%，优先保证全库覆盖。`;
   document.querySelector('#backlogText').textContent=`还有 ${backlog} 个本轮未覆盖词未列入今日任务，后续继续排队。`;
 }
 renderSprint();

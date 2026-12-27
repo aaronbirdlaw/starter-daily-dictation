@@ -41,6 +41,21 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
         assert.equal(new Set(list).size,limit);
       }
     }finally{sorted.window.close()}
+    // The real once-reviewed pool contains only Bonus words.
+    const cross=structuredClone(seed);
+    cross.books[bookId].words.forEach((word,i)=>{word.text=i<273?'bell':i<470?'cat':'elephant'});
+    const mixed=open(cross);
+    try{
+      for(const limit of [57,40]){
+        if(limit===40)setBudget(mixed.window,limit);
+        const ids=state(mixed.window).days[start].reviewIds;
+        assert.equal(ids.length,limit);
+        for(const subset of [ids.filter(id=>id>=1000273&&id<1000470),ids.filter(id=>id>=1000470)]){
+          assert(subset.length>=limit*.2&&subset.length<=limit*.3);
+          assert(ids.slice(0,8).some(id=>subset.includes(id)));
+        }
+      }
+    }finally{mixed.window.close()}
     const first=p.reviewIds[0];click(w,`[data-know="${first}"]`);
     let snapshot=state(w);const before=structuredClone(snapshot.memory);
     setBudget(w,40);p=state(w).days[start];assert.equal(p.reviewIds.length,40);assert(p.doneIds.includes(first));assert.deepEqual(state(w).memory,before,'adjusting volume does not advance memory');
