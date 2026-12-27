@@ -24,15 +24,15 @@ const rewards=[
   {id:"bird",name:"Bird",goal:"Every 3 practice days",art:"bluebird",view:"-32 -26 66 54",days:3},
   {id:"house",name:"House",goal:"Every 5 practice days",art:"cottage",view:"-43 -59 86 66",days:5},
   {id:"butterfly",name:"Butterfly",goal:"Finish today’s practice",art:"butterfly",view:"-31 -27 62 54",daily:true},
-  {id:"sun",name:"Sun",goal:"Every 2 practice days",art:"sun",view:"-33 -33 66 66",sky:[361,110,.73]},
-  {id:"rainbow",name:"Rainbow",goal:"Every 2 practice days",art:"rainbow",view:"-63 -35 126 70",sky:[263,119,.88]}
+  {id:"sun",name:"Sun",goal:"Every 2 practice days",art:"sun",view:"-33 -33 66 66",sky:[918,65,1.4]},
+  {id:"rainbow",name:"Rainbow",goal:"Every 2 practice days",art:"rainbow",view:"-63 -35 126 70",sky:[659,214,2.5]}
 ];
 const gardenRewards=rewards.filter(item=>!item.sky);
 const weatherRewards=rewards.filter(item=>item.sky);
-const plantingSpots=[[65,225],[109,252],[154,219],[250,270],[310,223],[200,256],[344,252],[70,286],[130,305],[269,320],[193,315],[298,367],[83,353],[140,358],[229,364]];
-const perches=[[102,94],[59,104],[139,113],[178,125]];
-const lawns=[[324,168],[251,161],[367,189]];
-const butterflySpots=[[99,189],[205,186],[279,204],[338,282],[51,251],[180,277],[247,245],[115,282],[308,304],[75,319],[218,346],[355,334],[277,365],[152,333],[185,382]];
+const plantingSpots=[[133,455],[492,437],[889,438],[317,591],[682,579],[1014,601],[107,744],[488,725],[797,758],[256,896],[600,919],[994,893],[106,1083],[677,1110],[374,1174]];
+const perches=[[94,121],[208,137],[326,165],[444,165]];
+const lawns=[[777,255],[913,265],[1038,262]];
+const butterflySpots=[[321,432],[704,402],[171,609],[523,583],[839,589],[279,736],[649,751],[932,736],[99,932],[413,876],[789,915],[394,994],[851,1053],[521,1084],[237,1145]];
 const capacity={flower:plantingSpots.length,bird:perches.length,house:lawns.length,butterfly:butterflySpots.length};
 const areas=[
   {name:"Blossom Hill",hues:["#bce9e7","#8dbb72","#cee781","#96bd58","#7eab4b","#ef9eb5"],detail:""},
@@ -163,28 +163,24 @@ function spot(kind,index){
   const ordinal=slotFor(kind,index);
   const slot=ordinal%capacity[kind];
   const layer=Math.floor(ordinal/capacity[kind]);
-  if(layer&&kind==="bird"){
-    const extra=[[209,110],[236,133],[78,145],[154,151]];
-    const [x,y]=extra[slot];
-    return [x+(layer-1)*9,y+(layer-1)*12,.55];
-  }
-  if(layer&&kind==="house"){
-    const extra=[[44,193],[111,174],[208,185]];
-    const [x,y]=extra[slot];
-    return [x+(layer-1)*9,y+(layer-1)*12,.58];
-  }
-  if(layer&&kind==="butterfly"){
-    const [x,y]=butterflySpots[slot];
-    return [x+((layer%2)?14:-14),y+12*Math.ceil(layer/2),.34];
-  }
-  if(kind==="flower"){
-    const [x,y]=plantingSpots[slot];
-    return [x,y,.59+(y-185)/650];
-  }
-  if(kind==="bird")return [...perches[slot],slot<2?.71:.63];
-  if(kind==="butterfly")return [...butterflySpots[slot],.42];
-  return [...lawns[slot],.86-slot*.058];
+  // Extra rewards may have followed a flower onto an already full page.
+  if(layer&&kind==="bird")return ordinal===4?[548,116,.86]:[75+((ordinal-5)%4)*118,275+Math.floor((ordinal-5)/4)*85,.8];
+  if(layer&&kind==="house")return [590-slot*130,316+(layer-1)*100,.74];
+  if(layer&&kind==="butterfly")return [57+(slot%6)*111,1240+Math.floor(slot/6)*64,.85];
+  if(kind==="flower")return [...plantingSpots[slot],1];
+  if(kind==="bird")return [...perches[slot],1];
+  if(kind==="butterfly")return [...butterflySpots[slot],1];
+  return [...lawns[slot],[1,.78,.84][slot]];
 }
+const paintedArt={
+  "perch": "<g class=\"hop\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><use href=\"#bird\" x=\"-117\" y=\"-117\"></use><g class=\"flap\"><use href=\"#wing\" x=\"-117\" y=\"-117\"></use></g></g></g><g transform=\"translate(44 -36) scale(0.62)\"><g class=\"twinkle guide\"><use href=\"#shine\"></use></g></g>",
+  "petals": "<g class=\"sway\"><use href=\"#stem\" x=\"-493\" y=\"-440\"></use><g class=\"bud\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><use href=\"#flower\" x=\"-493\" y=\"-440\"></use></g></g></g><g transform=\"translate(49 -57) scale(0.76)\"><g class=\"twinkle guide\"><use href=\"#shine\"></use></g></g>",
+  "wings": "<g class=\"hover\"><g transform=\"rotate(-8)\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><path d=\"M0 1q-2-7-8-8M0 1q0-9 3-11M0 1l6 9\" stroke=\"#93867f\" fill=\"none\" stroke-width=\"1.7\"></path><g class=\"a\"><use href=\"#left\" x=\"-526\" y=\"-588\"></use></g><g class=\"b\"><use href=\"#right\" x=\"-526\" y=\"-588\"></use></g></g></g></g><g transform=\"translate(-36 -28) scale(0.58)\"><g class=\"twinkle guide\"><use href=\"#shine\"></use></g></g>",
+  "cabin": "<g transform=\"scale(1)\"><g class=\"houseBeat\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><use href=\"#house\" x=\"-836\" y=\"-248\"></use></g><g class=\"warm\"><circle cx=\"-43\" cy=\"34\" r=\"23\" fill=\"url(#paintLamp)\"></circle><circle cx=\"-18\" cy=\"-8\" r=\"22\" fill=\"url(#paintLamp)\"></circle><circle cx=\"36\" cy=\"37\" r=\"19\" fill=\"url(#paintLamp)\"></circle></g><path class=\"door\" d=\"M-8 57V38a9 9 0 0 1 18 0v19\" fill=\"#fff5ac\" opacity=\"0\"></path></g>\n<g fill=\"#fffdf5\"><circle class=\"smoke\" cx=\"20\" cy=\"-62\" r=\"10\"></circle><circle class=\"smoke second\" cx=\"20\" cy=\"-62\" r=\"8\"></circle></g></g><g transform=\"translate(-44 -54) scale(1.05)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g><g transform=\"translate(49 -29) scale(0.72)\"><g class=\"twinkle late\"><use href=\"#shine\"></use></g></g>",
+  "branch": "<g transform=\"translate(28 8) scale(0.72)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g>",
+  "sun": "<g class=\"solar\"><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(0)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(36)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(72)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(108)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(144)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(180)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(216)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(252)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(288)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(324)\"></path></g>",
+  "rain": "<path class=\"ribbon\" d=\"M-144 75Q0-106 145 69\" fill=\"none\" stroke=\"#fff9d7\" stroke-width=\"10\" stroke-linecap=\"round\"></path><g transform=\"translate(-58 -8) scale(0.66)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g>"
+};
 function areaName(index){
   return areas[index]?.name??"Garden Glade "+(index-areas.length+1);
 }
@@ -198,78 +194,54 @@ function updateNavigation(){
   Array.from($("garden-pages").children).forEach((scene,index)=>{
     const available=index===activeArea&&!busy;
     scene.setAttribute("aria-hidden",String(index!==activeArea));
-    scene.querySelectorAll(".cottage-entry").forEach(entry=>entry.setAttribute("tabindex",available?"0":"-1"));
+    scene.querySelectorAll(".wc-target").forEach(entry=>entry.setAttribute("tabindex",available?"0":"-1"));
   });
 }
+function paintedTarget(kind,x,y,scale,label,index=0,color="pink",attrs=""){
+  const hue={red:-18,pink:0,yellow:48,green:130,blue:209,purple:294}[color]??0;
+  const tint=hue-(kind==="wings"?209:0);
+  const phase=index+["perch","petals","wings","cabin"].indexOf(kind)+1;
+  const cabin=kind==="cabin";
+  if(cabin)attrs+=' aria-haspopup="dialog" data-cottage-index="'+index+'" data-cottage-color="'+color+'"';
+  const shape=kind==="wings"&&index%2?paintedArt.wings.replace("rotate(-8)","rotate(46)"):paintedArt[kind];
+  return '<g class="wc-target'+(cabin?' cottage-entry':'')+'" data-kind="'+kind+'" data-x="'+x+'" data-y="'+y+
+    '" role="button" aria-label="'+label+'" tabindex="-1" transform="translate('+x+' '+y+')" '+attrs+'>'+
+    '<rect x="-56" y="-58" width="112" height="116" rx="24" fill="transparent"/>'+
+    '<g transform="scale('+scale+')"><g class="art '+kind+'" style="--delay:-'+(phase*.73%4).toFixed(2)+'s;--cycle:-'+(phase%6)*1.1+
+    's;--tint:'+tint+'deg;--ink:'+(color==="red"?1.65:1)+'">'+shape+'</g></g></g>';
+}
 function renderAreas(){
-  const pages=$("garden-pages");
-  const total=earnedAreaCount();
+  const pages=$("garden-pages"),total=earnedAreaCount();
   while(pages.children.length<total){
-    const index=pages.children.length;
     const scene=$("garden-scene").content.firstElementChild.cloneNode(true);
-    const area=areas[index%areas.length];
-    const selectors=[".sky",".distant-hills",".lawn",".shrub-light",".shrub-dark"];
-    selectors.forEach((selector,i)=>scene.querySelector(selector).setAttribute("fill",area.hues[i]));
-    scene.querySelector(".tree-blooms").style.color=area.hues[5];
-    scene.querySelector(".terrain-details").innerHTML=area.detail;
-    scene.querySelector(".grass").innerHTML=grass;
+    scene.querySelector(".branch-art").innerHTML=paintedTarget("branch",350,58,1,"Cherry blossoms");
     pages.append(scene);
   }
   while(pages.children.length>total)pages.lastElementChild.remove();
   activeArea=Math.min(activeArea,total-1);
   pages.classList.toggle("is-busy",busy);
-  const activeWeather=weatherRewards.filter(item=>availability(item)==="active"&&pending?.kind!==item.id);
-  for(const item of weatherRewards){
-    if(!activeWeather.includes(item)){
-      pages.querySelectorAll('[data-weather="'+item.id+'"]').forEach(element=>element.remove());
-    }
-  }
   for(let area=0;area<total;area++){
     const scene=pages.children[area];
-    const weather=scene.querySelector(".weather");
-    if(area!==latestFlowerArea())weather.replaceChildren();
-    for(const item of area===latestFlowerArea()?activeWeather:[]){
-      if(weather.querySelector('[data-weather="'+item.id+'"]'))continue;
-      const [x,y,size]=item.sky;
-      const art=item.id==="sun"
-        ?'<g class="sun-rays"><use href="#sun-glow"/></g><use href="#sun-face"/>'
-        :'<g class="rainbow-drift"><use href="#rainbow"/><use class="rainbow-sparkle" href="#star" transform="translate(-51 -18) scale(.31)"/><use class="rainbow-sparkle" href="#star" transform="translate(51 -10) scale(.25)"/></g>';
-      weather.insertAdjacentHTML("beforeend",'<g data-weather="'+item.id+'" transform="translate('+x+' '+y+') scale('+size+')">'+art+'</g>');
-    }
-    const items=kind=>{
-      const item=gardenRewards.find(reward=>reward.id===kind);
-      return rewardList(kind).map((reward,index)=>{
-        if(areaFor(kind,index)!==area)return "";
-        if(pending?.kind===kind&&pending.index===index)return "";
-        const [x,y,size]=spot(kind,index);
-        const color=item.daily?reward.color:reward;
-        let art='<use style="'+colorStyles[kind](color)+'" href="#'+item.art+'"/>';
-        if(kind==="butterfly")art='<g class="flutter">'+art+'</g>';
-        if(kind==="bird")art='<g class="perched-bird">'+art+'</g>';
-        if(kind==="house"){
-          return '<g class="cottage-entry" data-cottage-index="'+index+'" data-cottage-color="'+color+
-            '" role="button" aria-haspopup="dialog" aria-label="Open '+color+' cottage" tabindex="-1" transform="translate('+x+' '+y+') scale('+size+')">'+
-            '<rect class="cottage-hit" x="-28" y="-53" width="56" height="57" rx="10"/>'+art+
-            '<rect class="cottage-focus" x="-36" y="-55" width="72" height="59" rx="10"/></g>';
-        }
-        return '<g'+(kind==="bird"?' class="bird-perch"':'')+' transform="translate('+x+' '+y+') scale('+size+')">'+art+'</g>';
-      }).join("");
+    const paint=(selector,markup)=>{
+      const layer=scene.querySelector(selector);
+      if(layer.lastMarkup!==markup){layer.innerHTML=markup;layer.lastMarkup=markup}
     };
-    scene.querySelector(".planted").innerHTML=items("flower");
-    const milestones=scene.querySelector(".milestones");
-    const milestoneArt=items("house")+items("bird");
-    if(milestones.rewardArt!==milestoneArt){
-      milestones.innerHTML=milestoneArt;
-      milestones.rewardArt=milestoneArt;
-    }
-    const butterflies=scene.querySelector(".butterflies");
-    const butterflyArt=items("butterfly");
-    if(butterflies.butterflyArt!==butterflyArt){
-      butterflies.innerHTML=butterflyArt;
-      butterflies.butterflyArt=butterflyArt;
-    }
-    const birdCount=state.bird.filter((_,i)=>areaFor("bird",i)===area&&!(pending?.kind==="bird"&&pending.index===i)).length;
-    scene.querySelector(".side-branch").setAttribute("visibility",birdCount>2?"visible":"hidden");
+    paint(".weather",weatherRewards.map(item=>{
+      const active=area===latestFlowerArea()&&availability(item)==="active"&&pending?.kind!==item.id;
+      const kind=item.id==="sun"?"sun":"rain";
+      scene.querySelector("."+kind+"-cover").style.display=active?"none":"";
+      return active?paintedTarget(kind,item.sky[0],item.sky[1],1,item.name,0,"pink",'data-weather="'+item.id+'"'):"";
+    }).join(""));
+    const items=(kind,art)=>rewardList(kind).map((reward,index)=>{
+      if(areaFor(kind,index)!==area||(pending?.kind===kind&&pending.index===index))return "";
+      const [x,y,scale]=spot(kind,index);
+      const value=reward?.color??reward;
+      const color=Object.hasOwn(colors,value)?value:defaultColors[kind];
+      return paintedTarget(art,x,y,scale,color+" "+kind+" "+(index+1),index,color);
+    }).join("");
+    paint(".planted",items("flower","petals"));
+    paint(".milestones",items("house","cabin")+items("bird","perch"));
+    paint(".butterflies",items("butterfly","wings"));
   }
   updateNavigation();
 }
@@ -338,7 +310,7 @@ function centerOf(element){
 }
 function destination(kind,index,area){
   const [x,y,size]=spot(kind,index);
-  const offset=kind==="flower"?34*size:kind==="house"?26*size:0;
+  const offset=0;
   const scene=$("garden-pages").children[area];
   const point=new DOMPoint(x,y-offset).matrixTransform(scene.getScreenCTM());
   return [point.x,point.y,size];
@@ -728,7 +700,81 @@ const roomActions={
     effect("butterfly-trail","translateY(-4px)",1240);
   }
 };
-$("garden-pages").addEventListener("click",event=>openCottage(event.target.closest(".cottage-entry")));
+(() => {
+const still=()=>reducedCottageMotion.matches;
+const point=b=>[Number(b.dataset.x),Number(b.dataset.y)];
+const art=b=>b.querySelector('.art');
+let opening=false;
+function play(el,frames,duration){
+  if(still()||!el.animate)return Promise.resolve();
+  return el.animate(frames,{duration:still()?120:duration,easing:'ease-in-out'}).finished.catch(()=>{});
+}
+function scatter(x,y,n,colors,fall=false){
+  for(let i=0;i<n;i++){
+    const a=i*6.28/n,r=45+Math.random()*70;
+    let dot=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    dot.setAttribute('rx',fall?9:5);dot.setAttribute('ry',fall?15:8);dot.setAttribute('fill',colors[i%colors.length]);
+    $('garden-pages').children[activeArea].querySelector('.particles').append(dot);
+    play(dot,[{transform:'translate('+x+'px,'+y+'px)',opacity:0},{opacity:.97,offset:.24},{transform:'translate('+(x+Math.sin(a)*r*(fall?2:1))+'px,'+(y+(fall?240+18*i:Math.cos(a)*r-40))+'px) rotate('+i*39+'deg)',opacity:0}],fall?3000:1260).then(()=>dot.remove());
+  }
+}
+const light=['#fffdf0','#ffcc66','#ffd997'];
+const move=(x,y)=>'translate('+x+'px,'+y+'px)';
+async function tap(b){
+  if(b.dataset.busy||opening||b.hidden)return;
+  b.dataset.busy='1';
+  const [x,y]=point(b),group=art(b),kind=b.dataset.kind;
+  const modal=kind==='cabin';
+  if(modal)opening=true;
+  try{
+    if(kind==='cabin'){
+      scatter(x,y-35,11,light);
+      await play(group.querySelector('.door'),{opacity:[0,1,1]},420);
+      if(b.isConnected&&!$('pond-room').open)openCottage(b);
+    }else if(kind==='perch'){
+      group.classList.add('flying');
+      const end=863-x;
+      
+      await play(group,{offset:[0,.26,.43,.49,.5,.66,.89,.99,1],transform:['none',move(end*.55,-69),move(end,-12),move(end,20),move(end,21)+' scaleX(-1)',move(end*.63,105)+' scaleX(-1)',move(50,120)+' scaleX(-1)',move(2,2)+' scaleX(-1)','none']},3100);
+    }else if(kind==='petals'){
+      scatter(x,y-19,14,['#fff6c3','#ffad94','#ffce63']);
+      await play(group.querySelector('.bud'),{transform:['none','scale(.8)','scale(1.44) rotate(14deg)','scale(1.12) rotate(-10deg)','none']},1300);
+    }else if(kind==='wings'){
+      const targets=[...b.closest("svg").querySelectorAll(".wc-target")].filter(s=>!s.hidden&&s.dataset.kind==='petals').map(point);
+      const distance=([u,v])=>Math.hypot(u-x,v-y);
+      const [u,v]=targets.sort((a,b)=>distance(a)-distance(b))[0]??[x<560?x+140:x-140,y];
+      const dx=u-x,dy=v-y-58;
+      await play(group,{transform:['none',move(dx*.6,dy*.5-65),move(dx,dy),move(dx,dy),move(dx*.55,dy*.6+45),'none']},2600);
+    }else if(kind==='branch')scatter(x,y,18,['#ffd6cf','#fff2e5','#ffbaae'],true);
+    else if(kind==='sun'){
+      scatter(x,y,14,light);
+      await play(group,{transform:['none','scale(1.42) rotate(120deg)','rotate(360deg)']},1300);
+    }else if(kind==='rain'){
+      for(let i=-2;i<=2;i++)scatter(x+i*53,y+i*i*13,5,['#fff6f0','#ffd187','#e7adbd','#a7d3c8']);
+      await play(group.querySelector('path'),[{strokeDasharray:'0 500'},{strokeDasharray:'400 500',opacity:1},{opacity:0}],1200);
+    }
+  }finally{group.classList.remove('flying');delete b.dataset.busy;if(modal)opening=false}
+}
+
+$('garden-pages').addEventListener('click',e=>{
+  if(busy)return;
+  let target=e.target.closest('.wc-target');
+  const page=e.target.closest('.garden-page');
+  if(!target&&page){
+    const box=page.getBoundingClientRect();
+    let best=Infinity;
+    for(const b of page.querySelectorAll('.wc-target')){
+      const [x,y]=point(b);
+      const dx=Math.abs(e.clientX-box.left-x*box.width/1122),dy=Math.abs(e.clientY-box.top-y*box.height/1402);
+      if(dx<=22&&dy<=22&&dx+dy<best){target=b;best=dx+dy}
+    }
+  }
+  if(!target)return;
+  if(target.dataset.kind==='cabin'&&(still()||!target.animate))openCottage(target);
+  else tap(target);
+});
+})();
+
 cottageRoom.querySelector(".cottage-back").onclick=()=>cottageRoom.close();
 function clearCottageReactions(){
   cottageReactions.forEach(animation=>animation.cancel());
@@ -752,10 +798,10 @@ cottageRoom.addEventListener("click",event=>{
   if(!reducedCottageMotion.matches)scatterCottageStars(prop);
 });
 $("garden-pages").addEventListener("keydown",event=>{
-  const entry=event.target.closest(".cottage-entry");
+  const entry=event.target.closest(".wc-target");
   if(entry&&(event.key==="Enter"||event.key===" ")){
     event.preventDefault();
-    openCottage(entry);
+    entry.dispatchEvent(new MouseEvent("click",{bubbles:true}));
     return;
   }
   if(event.key==="ArrowLeft"||event.key==="ArrowRight"){

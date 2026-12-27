@@ -40,13 +40,13 @@ window.eval(gardenJs);
 
 const flowerButton = () => gardenDoc.querySelector('[data-reward="flower"]');
 assert.equal(flowerButton().disabled, false);
-assert.equal(gardenDoc.querySelectorAll('.planted use').length, 0);
+assert.equal(gardenDoc.querySelectorAll('.planted .wc-target').length, 0);
 flowerButton().click();
-assert.equal(gardenDoc.querySelectorAll('.planted use').length, 0);
+assert.equal(gardenDoc.querySelectorAll('.planted .wc-target').length, 0);
 gardenDoc.querySelector('[data-color="purple"]').click();
 const flowers = JSON.parse(window.localStorage.getItem(inventoryKey)).flowers;
 assert.deepEqual(flowers, [{day: eligible()[0], color: 'purple'}]);
-assert.equal(gardenDoc.querySelectorAll('.planted use').length, 1);
+assert.equal(gardenDoc.querySelectorAll('.planted .wc-target').length, 1);
 assert.equal(flowerButton().disabled, true);
 assert.equal(gardenDoc.querySelector('#test-next'), null);
 assert.equal(gardenDoc.querySelector('#test-reset-garden'), null);
@@ -66,13 +66,13 @@ assert.deepEqual(JSON.parse(window.localStorage.getItem(inventoryKey)).butterfly
 window.localStorage.setItem(inventoryKey, JSON.stringify({flowers, bird: ['blue'], house: ['pink'], sound: false}));
 window.localStorage.setItem(eligibilityKey, JSON.stringify(['2000-01-01', ...eligible()]));
 window.dispatchEvent(new window.PageTransitionEvent('pageshow'));
-assert.equal(gardenDoc.querySelectorAll('.planted use').length, 1);
-assert.equal(gardenDoc.querySelectorAll('.perched-bird use').length, 1);
-assert.equal(gardenDoc.querySelectorAll('.milestones use[href="#cottage"]').length, 1);
+assert.equal(gardenDoc.querySelectorAll('.planted .wc-target').length, 1);
+assert.equal(gardenDoc.querySelectorAll('.milestones .perch').length, 1);
+assert.equal(gardenDoc.querySelectorAll('.milestones .cottage-entry').length, 1);
 rewardButton('sun').click();
 rewardButton('rainbow').click();
-assert.equal(gardenDoc.querySelectorAll('.weather .sun-rays').length, 1);
-assert.equal(gardenDoc.querySelectorAll('.weather .rainbow-drift').length, 1);
+assert.equal(gardenDoc.querySelectorAll('.weather .solar').length, 1);
+assert.equal(gardenDoc.querySelectorAll('.weather .ribbon').length, 1);
 assert.equal(rewardButton('sun').disabled, true);
 assert.equal(rewardButton('rainbow').disabled, true);
 
@@ -159,6 +159,23 @@ gardenDoc.querySelector('[data-color="yellow"]').click();
   assert(visited.has(visit(5, '#eab86a')));
   assert.deepEqual(JSON.parse(window.localStorage.getItem(inventoryKey)).house, [...inventory.house, 'yellow']);
 
+  // Existing family data, including overflow placements, must survive an artwork refresh.
+  const days = [...qualifyingDays, '2000-01-31'];
+  const saved = JSON.stringify({
+    ...inventory, flowers: days.map(day=>({day,color:'pink'})),
+    butterfly: days.map(day=>({day,color:'purple'})),
+    bird: Array(10).fill('blue'), house: Array(6).fill('yellow'),
+    placements: {'bird:4':0,'house:3':0}, pond:[{day:days[0],kind:'goldfish'}], sound:false
+  });
+  window.localStorage.setItem(inventoryKey,saved);
+  window.dispatchEvent(new window.PageTransitionEvent('pageshow'));
+  assert.equal(gardenDoc.querySelectorAll('.garden-page').length,3);
+  for(const [kind,count] of Object.entries({petals:31,wings:31,perch:10,cabin:6})){
+    assert.equal(gardenDoc.querySelectorAll('.wc-target[data-kind="'+kind+'"]').length,count);
+  }
+  assert.equal(gardenDoc.querySelectorAll('.garden-page:first-child .perch').length,5);
+  assert.equal(gardenDoc.querySelectorAll('.garden-page:first-child .cabin').length,4);
+  assert.equal(window.localStorage.getItem(inventoryKey),saved);
   window.close();
   practice.window.close();
   console.log('Garden integration checks passed');
