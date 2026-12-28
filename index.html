@@ -78,7 +78,7 @@
       <section id="beeSprintPanel" class="settings hidden" aria-label="决赛冲刺计划">
         <h2>1月17日决赛冲刺</h2>
         <p id="sprintProgress" aria-live="polite"></p>
-        <div class="sprint-grid"><label>今日总词量（仅今天）<input id="sprintBudget" type="number" min="0" max="57" inputmode="numeric"></label><button id="saveSprintBudget" class="save-settings">确认调整</button></div>
+        <div class="sprint-grid"><label>今日总词量（仅今天）<input id="sprintBudget" type="number" min="0" max="67" inputmode="numeric"></label><button id="saveSprintBudget" class="save-settings">确认调整</button></div>
         <p id="sprintRisk" class="setting-msg" aria-live="polite"></p>
         <p id="sprintMessage" aria-live="polite"></p>
       </section>
@@ -219,7 +219,7 @@ function setPreviewClock(offset){if(!IS_PREVIEW)return;testDayOffset=Math.min(36
 function dueIds(s,date){const activeIds=new Set(bookIds(s));return Object.entries(s.memory).filter(([id,m])=>activeIds.has(Number(id))&&m.nextReview<=date).sort((a,b)=>a[1].nextReview.localeCompare(b[1].nextReview)||a[1].stage-b[1].stage||Number(a[0])-Number(b[0])).map(([id])=>Number(id))}
 // The final is 17 January; reserve the competition day itself, and count only
 // actual completions from the start of the sprint. Never reset memory or due dates.
-const BEE_SPRINT_START='2026-12-27', BEE_SPRINT_FINAL='2027-01-17', BEE_SPRINT_DEFAULT=57;
+const BEE_SPRINT_START='2026-12-27', BEE_SPRINT_FINAL='2027-01-17', BEE_SPRINT_DEFAULT=67;
 function beeSprintActive(s,date=localDate()){
   if(!isBeeBook(s)||date<BEE_SPRINT_START||date>=BEE_SPRINT_FINAL)return false;
   const book=bookIds(s);
@@ -229,7 +229,7 @@ function beeSprintActive(s,date=localDate()){
 }
 function sprintBudget(s,date=localDate()){
   const plan=s.days[date]?.sprintPlan;
-  return plan?.bookId===s.settings.activeBook&&Number.isInteger(plan.budget)&&plan.budget>=0&&plan.budget<=57?plan.budget:BEE_SPRINT_DEFAULT;
+  return plan?.bookId===s.settings.activeBook&&Number.isInteger(plan.budget)&&plan.budget>=0&&plan.budget<=BEE_SPRINT_DEFAULT&&plan.updatedAt!==date+'T00:00:00.000Z'?plan.budget:BEE_SPRINT_DEFAULT;
 }
 function sprintCoverage(s,date){
   const active=new Set(bookIds(s)),covered=new Set(),todayCovered=new Set(),lastWeak=new Map(),unfinished=new Set();
@@ -355,12 +355,12 @@ function renderSprint(){
 }
 function renderSprintRisk(budget){
   const el=document.querySelector('#sprintRisk');
-  if(!Number.isInteger(budget)||budget<0||budget>57){el.textContent='请输入 0–57 的整数。';el.dataset.risk='red';return}
+  if(!Number.isInteger(budget)||budget<0||budget>BEE_SPRINT_DEFAULT){el.textContent=`请输入 0–${BEE_SPRINT_DEFAULT} 的整数。`;el.dataset.risk='red';return}
   const r=sprintRisk(store,localDate(),budget),base=sprintRisk(store,localDate(),BEE_SPRINT_DEFAULT);
   // This is a capacity estimate, not a promise of mastery; actual missed days
   // or extra weak-word repetitions consume these same slots.
-  el.dataset.risk=r.buffer<0||r.steadyBuffer<0?'red':Math.min(r.buffer,r.steadyBuffer)<57?'yellow':'green';
-  el.textContent=`${r.buffer<0?'按剩余容量无法全覆盖':r.steadyBuffer<0?'若每天都维持这个量，将无法全覆盖':Math.min(r.buffer,r.steadyBuffer)<57?'缓冲偏少':'容量充足'}：若明天恢复57词，剩余容量 ${r.capacity}，${r.buffer>=0?'缓冲 '+r.buffer+' 词次':'缺口 '+(-r.buffer)+' 词次'}；若以后每天都按 ${budget} 词，${r.steadyBuffer>=0?'缓冲 '+r.steadyBuffer:'缺口 '+(-r.steadyBuffer)} 词次。今日调整消耗 ${base.capacity-r.capacity} 个名额；明日起至少日均 ${r.minDaily} 个不同未覆盖词。理论最早覆盖日 ${r.projected.slice(5)}（不含额外加练）。`;
+  el.dataset.risk=r.buffer<0||r.steadyBuffer<0?'red':Math.min(r.buffer,r.steadyBuffer)<BEE_SPRINT_DEFAULT?'yellow':'green';
+  el.textContent=`${r.buffer<0?'按剩余容量无法全覆盖':r.steadyBuffer<0?'若每天都维持这个量，将无法全覆盖':Math.min(r.buffer,r.steadyBuffer)<BEE_SPRINT_DEFAULT?'缓冲偏少':'容量充足'}：若明天恢复${BEE_SPRINT_DEFAULT}词，剩余容量 ${r.capacity}，${r.buffer>=0?'缓冲 '+r.buffer+' 词次':'缺口 '+(-r.buffer)+' 词次'}；若以后每天都按 ${budget} 词，${r.steadyBuffer>=0?'缓冲 '+r.steadyBuffer:'缺口 '+(-r.steadyBuffer)} 词次。今日调整消耗 ${base.capacity-r.capacity} 个名额；明日起至少日均 ${r.minDaily} 个不同未覆盖词。理论最早覆盖日 ${r.projected.slice(5)}（不含额外加练）。`;
 }
 
 // Schedule a daily batch; unscheduled reviews remain in memory with their original due date.
@@ -384,7 +384,7 @@ function ensure(s,force=false){
     const newIds=[...keepNew,...picks.filter(id=>!s.memory[id])];
     const reviewIds=[...keepReview,...picks.filter(id=>!!s.memory[id])];
     const all=[...reviewIds,...newIds];
-    s.days[date]={date,newIds,reviewIds,extraReview:0,completedNewIds,completedReviewIds,doneIds:[...done].filter(id=>all.includes(id)),notConfidentIds:(old?.notConfidentIds||[]).filter(id=>done.has(id)&&all.includes(id)),completed:all.length>0&&all.every(id=>done.has(id)),sprintPlan:{...(currentPlan||{bookId:s.settings.activeBook,budget,updatedAt:date+'T00:00:00.000Z'}),mixVersion:2}};
+    s.days[date]={date,newIds,reviewIds,extraReview:0,completedNewIds,completedReviewIds,doneIds:[...done].filter(id=>all.includes(id)),notConfidentIds:(old?.notConfidentIds||[]).filter(id=>done.has(id)&&all.includes(id)),completed:all.length>0&&all.every(id=>done.has(id)),sprintPlan:{...(currentPlan||{bookId:s.settings.activeBook,updatedAt:date+'T00:00:00.000Z'}),budget,mixVersion:2}};
     return s;
   }
   const due=dueIds(s,date).filter(id=>!done.has(id));
@@ -571,11 +571,11 @@ document.querySelector('#sprintBudget').oninput=event=>renderSprintRisk(event.ta
 document.querySelector('#saveSprintBudget').onclick=()=>{
   if(refreshCalendar()||!beeSprintActive(store))return;
   const field=document.querySelector('#sprintBudget'),budget=Number(field.value);
-  if(!field.value.trim()||!Number.isInteger(budget)||budget<0||budget>57){renderSprintRisk(NaN);return}
+  if(!field.value.trim()||!Number.isInteger(budget)||budget<0||budget>BEE_SPRINT_DEFAULT){renderSprintRisk(NaN);return}
   markLocalChange();
   day().sprintPlan={bookId:store.settings.activeBook,budget,updatedAt:nextSettingsUpdatedAt(day().sprintPlan?.updatedAt)};
   ensure(store,true);save();renderToday();queueSync();
-  document.querySelector('#sprintMessage').textContent=`今天调整为 ${budget} 词，明天恢复57词；已完成记录保留。`;
+  document.querySelector('#sprintMessage').textContent=`今天调整为 ${budget} 词，明天恢复${BEE_SPRINT_DEFAULT}词；已完成记录保留。`;
 };
 let planDraft=null;
 function closePlanProposal(){planDraft=null;document.querySelector('#planProposal').classList.add('hidden')}

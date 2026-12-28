@@ -21,7 +21,7 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
 (async()=>{
   const d=open(seed),w=d.window;
   try{
-    let p=state(w).days[start];assert.equal(p.reviewIds.length,57);assert(p.reviewIds.every(id=>id<1000273&&id>=1000000),'low-count overdue first');
+    let p=state(w).days[start];assert.equal(p.reviewIds.length,67);assert(p.reviewIds.every(id=>id<1000273&&id>=1000000),'low-count overdue first');
     assert(p.reviewIds.some(id=>words[id-1000000].text.length>=7),'long words present');
     assert(p.reviewIds.some(id=>std.includes(words[id-1000000].text)),'standard words present');
     assert(p.reviewIds.some(id=>!std.includes(words[id-1000000].text)),'bonus words present');
@@ -31,7 +31,7 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
     grouped.books[bookId].words.forEach((word,i)=>{word.text=i<140?std[i%std.length]:'elephant'});
     const sorted=open(grouped);
     try{
-      for(const limit of [57,40]){
+      for(const limit of [67,40]){
         if(limit===40)setBudget(sorted.window,limit);
         const list=state(sorted.window).days[start].reviewIds;
         const longCount=list.filter(id=>id>=1000140).length;
@@ -46,7 +46,7 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
     cross.books[bookId].words.forEach((word,i)=>{word.text=i<273?'bell':i<470?'cat':'elephant'});
     const mixed=open(cross);
     try{
-      for(const limit of [57,40]){
+      for(const limit of [67,40]){
         if(limit===40)setBudget(mixed.window,limit);
         const ids=state(mixed.window).days[start].reviewIds;
         assert.equal(ids.length,limit);
@@ -56,6 +56,16 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
         }
       }
     }finally{mixed.window.close()}
+    const oldDefault=state(w);
+    oldDefault.days[start].sprintPlan.budget=57;
+    oldDefault.days[start].reviewIds=p.reviewIds.slice(0,57);
+    const upgraded=open(oldDefault);
+    try { assert.equal(state(upgraded.window).days[start].reviewIds.length,67); }
+    finally { upgraded.window.close(); }
+    oldDefault.days[start].sprintPlan.updatedAt=start+'T01:00:00.000Z';
+    const explicit=open(oldDefault);
+    try { assert.equal(state(explicit.window).days[start].reviewIds.length,57); }
+    finally { explicit.window.close(); }
     const first=p.reviewIds[0];click(w,`[data-know="${first}"]`);
     let snapshot=state(w);const before=structuredClone(snapshot.memory);
     setBudget(w,40);p=state(w).days[start];assert.equal(p.reviewIds.length,40);assert(p.doneIds.includes(first));assert.deepEqual(state(w).memory,before,'adjusting volume does not advance memory');
@@ -65,13 +75,17 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
     assert.deepEqual(state(w).memory,before);
     const next=open(state(w),'2026-12-28');
     try{
-      assert.equal(state(next.window).days['2026-12-28'].reviewIds.length,57);
+      assert.equal(state(next.window).days['2026-12-28'].reviewIds.length,67);
       assert.deepEqual(state(next.window).memory,before);
       assert(!state(next.window).days['2026-12-28'].reviewIds.includes(first),'completed word not repeated needlessly');
       assert(state(next.window).days['2026-12-28'].reviewIds.some(id=>snapshot.days[start].reviewIds.slice(1).includes(id)),'missed words remain eligible');
     }finally{next.window.close()}
     const {mergeState}=await import('../functions/lib/sync-core.mjs');
     const revised=state(w),older=structuredClone(snapshot);
+    const restored=structuredClone(revised);
+    restored.days[start].sprintPlan={bookId,budget:67,updatedAt:start+'T13:00:00.000Z'};
+    assert.equal(mergeState(revised,restored,start).days[start].sprintPlan.budget,67);
+
     delete older.days[start].sprintPlan;
     const merged=mergeState(revised,older,start);
     assert.equal(merged.days[start].sprintPlan.budget,0,'older device cannot undo reduced budget');
@@ -88,7 +102,7 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
       try{
         if(offset===1)setBudget(sw,40);
         const current=state(sw),day=current.days[date],selected=[...day.reviewIds,...day.newIds];
-        assert(selected.length<=(offset===1?40:57));
+        assert(selected.length<=(offset===1?40:67));
         const actual=offset===0?selected.slice(0,20):selected;
         for(const id of actual){
           allCovered.add(id);const m=current.memory[id];
@@ -122,6 +136,6 @@ function setBudget(w,n){const input=w.document.querySelector('#sprintBudget');in
       assert.equal(weakDay.window.document.querySelector('#sprintRisk').dataset.risk,'red','persistent zero budget is flagged');
     }finally{weakDay.window.close()}
     const late=open(seed,'2027-01-16');try{assert.equal(late.window.document.querySelector('#sprintRisk').dataset.risk,'red');assert.match(late.window.document.querySelector('#sprintRisk').textContent,/缺口/)}finally{late.window.close()}
-    console.log('PASS: Bee sprint priority, long/short and Standard/Bonus mix, 57→40→0, interruption, reload, two-device budget merge, full coverage with skipped day, risk, deadline, other-bank isolation');
+    console.log('PASS: Bee sprint priority, long/short and Standard/Bonus mix, 67→40→0, interruption, reload, two-device budget merge, full coverage with skipped day, risk, deadline, other-bank isolation');
   }finally{d.window.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
