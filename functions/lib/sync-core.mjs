@@ -33,7 +33,7 @@ export function normalizeState(value, date) {
   for (const day of Object.values(state.days)) {
     if (!day || typeof day !== 'object') continue;
     const completed = new Set(ids(day.doneIds));
-    if(day.sprintPlan && (!/^book-[a-z0-9-]{8,80}$/.test(day.sprintPlan.bookId)||!Number.isInteger(day.sprintPlan.budget)||day.sprintPlan.budget<0||day.sprintPlan.budget>57||!Number.isFinite(Date.parse(day.sprintPlan.updatedAt)))) delete day.sprintPlan;
+    if(day.sprintPlan && (!/^book-[a-z0-9-]{8,80}$/.test(day.sprintPlan.bookId)||!Number.isInteger(day.sprintPlan.budget)||day.sprintPlan.budget<0||day.sprintPlan.budget>67||!Number.isFinite(Date.parse(day.sprintPlan.updatedAt)))) delete day.sprintPlan;
     day.completedNewIds = ids([...(day.completedNewIds || []), ...ids(day.newIds).filter(id => completed.has(id))]);
     day.completedReviewIds = ids([...(day.completedReviewIds || []), ...ids(day.reviewIds).filter(id => completed.has(id))]);
   }
