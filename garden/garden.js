@@ -296,6 +296,88 @@ function render(){
   }).join("");
   renderAreas();
 }
+// Short gesture-driven effects. Share the reward context and stop pending voices on mute.
+const voices=new Set(), variations=new Map();
+function quietGarden(){
+  for(const v of voices)try{v.stop()}catch{}
+  voices.clear();
+}
+function startGardenAudio(){
+  if(!state.sound||document.hidden)return false;
+  try{
+    if(!ctx||ctx.state==="closed")ctx=new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state!=="running")ctx.resume().catch(()=>{});
+    return true;
+  }catch{return false}
+}
+window.gardenFx=function fx(id,delay=0){
+  if(!startGardenAudio())return;
+  if(voices.size>=36)return;
+  try{
+    const n=((variations.get(id)??0)+1+Math.floor(Math.random()*3))%4;
+    variations.set(id,n);
+    const pitch=[.91,1.04,.98,1.13][n],t=ctx.currentTime+delay;
+    const out=ctx.createGain();out.gain.value=1/Math.sqrt(1+voices.size*.18);out.connect(ctx.destination);
+    function emit(src,node,time,len,level){
+      const env=ctx.createGain(),at=t+time;
+      env.gain.setValueAtTime(.0001,at);
+      env.gain.linearRampToValueAtTime(level,at+Math.min(.014,len*.2));
+      env.gain.exponentialRampToValueAtTime(.0001,at+len);
+      node.connect(env).connect(out);
+      voices.add(src);src.onended=()=>voices.delete(src);
+      src.start(at);src.stop(at+len+.01);
+    }
+    function glide(time,a,b,len=.18,type='sine',level=.09){
+      const o=ctx.createOscillator();o.type=type;
+      o.frequency.setValueAtTime(a*pitch,t+time);
+      o.frequency.exponentialRampToValueAtTime(b*pitch,t+time+len);
+      emit(o,o,time,len,level);
+    }
+    function wash(time,hz,len,level=.12){
+      const src=ctx.createBufferSource(),buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*len),ctx.sampleRate);
+      const data=buf.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=2*Math.random()-1;
+      src.buffer=buf;
+      const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=hz*pitch;
+      src.connect(filter);emit(src,filter,time,len,level);
+    }
+    function drops(time,count,base){
+      for(let i=0;i<count;i++){
+        const f=base*(.75+Math.random()*.65);
+        glide(time+i*.065,f,f*2.45,.12,'sine',.067);
+      }
+    }
+    switch(id){
+      case 'perch':for(let i=0;i<2+n%2;i++){glide(.15*i,1390,2870,.095,'sine',.052);glide(.15*i+.06,2610,1750,.081,'sine',.04)}break;
+      case 'petals':glide(0,510,1160,.29);glide(.12,1560,1610,.55,'sine',.045);break;
+      case 'wings':for(let i=0;i<6;i++)wash(i*.085,2200+i*230,.09,.15);glide(.42,1270,2120,.33,'sine',.037);break;
+      case 'branch':for(let i=0;i<6;i++)wash(i*.11,900+Math.random()*2200,.45);break;
+      case 'sun':glide(0,486,520,.85);glide(.11,972,1040,.79,'sine',.045);break;
+      case 'rain':for(let i=0;i<6;i++)glide(.09*i,400+i*170,560+i*200,.32,'sine',.055);break;
+      case 'cabin':glide(0,290,145,.13,'triangle');glide(.15,300,155,.13,'triangle');break;
+      case 'duck':for(let i=0;i<2;i++){glide(i*.26,590,312,.25,'triangle');glide(i*.26,1180,624,.17,'sine',.037);wash(i*.26,870,.12)}break;
+      case 'frog':for(let i=0;i<9;i++)glide(i*.034,300-i*10,145,.057,'triangle',.12);wash(.95,1800,.42,.23);drops(.96,3,430);break;
+      case 'turtle':glide(0,530,114,.36);glide(.25,278,154,.15,'triangle');glide(1.29,236,930,.35);break;
+      case 'goldfish':drops(0,4,560);drops(.81,3,730);break;
+      case 'tadpole':for(let i=0;i<5;i++)glide(i*.105,810,330+i*53,.12);wash(.49,3400,.3);break;
+      case 'pond':wash(0,1360,.81,.2);drops(.09,5,360);break;
+      case 'pad':wash(0,750,.34,.2);drops(.035,2,320);break;
+      case 'mail':glide(0,690,700,.52);glide(.13,1420,1410,.6,'sine',.046);break;
+      case 'paper':wash(0,3150,.24,.18);wash(.1,1780,.27);break;
+      case 'meet':glide(0,284,1530,.69);wash(.1,2330,.56);break;
+      case 'land':wash(0,2300,.56,.24);drops(.015,5,475);break;
+      case 'seek':glide(0,790,323,.24);glide(.25,500,1100,.24);break;
+      case 'found':glide(0,940,1940,.45);glide(.15,1380,1350,.61,'sine',.052);break;
+      case 'stream':wash(0,1050,.55,.19);drops(.13,3,280);break;
+      case 'turn':wash(0,2100,.45,.19);wash(.11,840,.29);break;
+      case 'pick':glide(0,590,980,.16,'triangle');break;
+      case 'back':glide(0,720,345,.17);break;
+      case 'on':glide(0,480,935,.27);break;
+      default:if(id.startsWith('pop')){const f=350+Number(id.slice(3))*220;glide(0,f,f*2.8,.104);wash(0,3500,.048)}
+    }
+  }catch{/* Sound is optional on older browsers. */}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)quietGarden()});
 function chime(kind){
   if(!state.sound)return;
   try{
@@ -310,6 +392,7 @@ function chime(kind){
       gain.gain.exponentialRampToValueAtTime(.11,at+.025);
       gain.gain.exponentialRampToValueAtTime(.001,at+.25);
       oscillator.connect(gain).connect(ctx.destination);
+      voices.add(oscillator);oscillator.onended=()=>voices.delete(oscillator);
       oscillator.start(at);oscillator.stop(at+.26);
     });
   }catch{}
@@ -422,9 +505,10 @@ async function addReward(kind,color,trigger){
   save();
   render();
   try{
+    startGardenAudio();
     if(needsMove)await showArea(area,!reduced);
+    chime(kind);
     if(!reduced){
-      chime(kind);
       await animatePrize(kind,color,source,()=>destination(kind,index,area));
     }
   }finally{
@@ -498,7 +582,7 @@ $("rewards").addEventListener("click",e=>{
   refreshFromStorage();
   if(availability(item)!=="ready"){render();return}
   if(item.sky)void activateWeather(item,trigger);
-  else openPicker(item);
+  else {window.gardenFx("pick");openPicker(item)}
 });
 $("picker").addEventListener("cancel",event=>{
   event.preventDefault();
@@ -508,7 +592,7 @@ $("colors").addEventListener("click",e=>{
   if(busy||!picking)return;
   const swatch=e.target.closest("[data-color]");
   if(e.target.classList.contains("cancel")){
-    const kind=picking;
+    window.gardenFx("back");const kind=picking;
     picking=null;
     render();
     $("rewards").querySelector('[data-reward="'+kind+'"]').focus();
@@ -540,6 +624,7 @@ setInterval(()=>{
   if(gardenDate()!==today)refreshGarden();
 },1000);
 const navigate=direction=>{
+  if(!busy)window.gardenFx("turn");
   if(!busy)void showArea(activeArea+direction,!matchMedia("(prefers-reduced-motion: reduce)").matches);
 };
 $("previous-area").onclick=()=>navigate(-1);
@@ -644,6 +729,7 @@ $('garden-pages').addEventListener('click',e=>{
     }
   }
   if(!target)return;
+  if(!target.dataset.busy&&!opening){if(target.dataset.kind==='cabin')quietGarden();window.gardenFx(target.dataset.kind)}
   if(target.dataset.kind==='cabin'&&(still()||!target.animate))openCottage(target);
   else tap(target);
 });
@@ -652,7 +738,7 @@ $('garden-pages').addEventListener('click',e=>{
 cottageRoom.querySelector(".cottage-back").onclick=()=>cottageRoom.close();
 cottageRoom.addEventListener("close",()=>{
   if(cottageRoom.open)return;
-  window.cottagePlay.close();
+  window.cottagePlay.close();window.gardenFx("back");
   const previous=$("garden-pages").querySelector('[data-cottage-index="'+openCottageIndex+'"]');
   (previous??$("garden-pages")).focus({preventScroll:true});
   openCottageIndex=null;
@@ -675,7 +761,7 @@ $("garden-pages").addEventListener("scroll",()=>{
   const area=Math.max(0,Math.min(pages.children.length-1,Math.round(pages.scrollLeft/pages.clientWidth)));
   if(area!==activeArea){activeArea=area;updateNavigation()}
 },{passive:true});
-$("sound").onclick=()=>{state.sound=!state.sound;save();render()};
+$("sound").onclick=()=>{state.sound=!state.sound;save();render();if(state.sound)window.gardenFx("on");else quietGarden()};
 render();
 void syncGarden();
 message(unclaimedDays("flower").length?"Choose a color for your flower!":"Finish practice to earn garden rewards.");

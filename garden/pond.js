@@ -1,4 +1,5 @@
 (() => {
+  const fx=(...args)=>window.gardenFx?.(...args);
   let claims=[], lastSnapshot="";
   const room = $("pond-room");
   const entry = $("pond-entry");
@@ -157,7 +158,7 @@ function mount(i,x=info[i][2],y=info[i][3],size=1){
  g.classList.add('pond-friend');
  g.onclick=()=>{
    if(arriving||!letter.hidden||g.busy)return;
-   if(i===3)makeBubbles(x*.56,y*.672);
+   fx(types[i]);if(i===3)makeBubbles(x*.56,y*.672);
    play(g,i,x,y);
  };flex(g);
  if(i===1)move(g.querySelector('.float'),{transform:['none','scale(1.04,.88) translateY(7px)','translateY(-27px)','none']},2050,true);
@@ -237,7 +238,7 @@ async function turn(to,end=claims.length){
 }
 async function browse(delta){
  if(arriving||!letter.hidden||page+delta<0||page+delta>latest())return;
- hiding=null;hideout.hidden=true;popLayer.replaceChildren();
+ fx("stream");hiding=null;hideout.hidden=true;popLayer.replaceChildren();
  arriving=true;draw();
  try{await turn(page+delta)}finally{arriving=false;reconcile();draw()}
 }
@@ -317,7 +318,7 @@ room.addEventListener('keydown',e=>{
     color(actor,i,Math.floor((isNew?claims.length:claims.indexOf(record))/5));
     flex(portrait);
     move(actor,{transform:['translateY(11px) rotate(-7deg)','translateY(-22px) rotate(6deg) scale(1.12)']},920,true);
-    picture.append(portrait);
+    fx("paper");fx(record.kind,.24);picture.append(portrait);
     content.append(picture);
     if(isNew) addAction("Meet my friend",claimFriend);
     else if(record.challenge) {
@@ -332,7 +333,7 @@ room.addEventListener('keydown',e=>{
   function openMailbox() {
     if(arriving)return;
     reconcile();
-    if(hasNewMail()) {
+    fx("mail");if(hasNewMail()) {
       const kind=nextFriend();
       const variant=claims.filter(claim=>claim.kind===kind).length;
       showFriendLetter({kind,variant,day:gardenDate(),challenge:claims.length%2===1},true);
@@ -366,7 +367,7 @@ room.addEventListener('keydown',e=>{
       announce("Could not save your friend. Please try again.");
       return;
     }
-    claims.push(record);
+    fx("meet");claims.push(record);
     lastSnapshot=JSON.stringify([record.day,state.pond,false]);
     void syncGarden();
     hideLetter(false);
@@ -389,7 +390,7 @@ room.addEventListener('keydown',e=>{
       flyer.remove();
       render();
       if(room.open){
-        splash(x,y+36);
+        fx("land");splash(x,y+36);
         announce(animals[record.kind].name+" joined the pond!");
         friends.lastElementChild?.focus({preventScroll:true});
         if(i===3)makeBubbles(x*.56,y*.672);
@@ -408,13 +409,14 @@ room.addEventListener('keydown',e=>{
       position(button,x+(x>380?-1:1)*([116,103,96][i]),y-33-i*60);
       popLayer.append(button);
       button.onclick=async()=>{
-        button.disabled=true;
+        fx("pop"+i);button.disabled=true;
         await animate(button,[{opacity:1,scale:1},{opacity:0,scale:1.7}],195);
         button.remove();
       };
     }
   }
   function startHideAndSeek(record) {
+    fx("seek");
     hideLetter();
     hiding=claims.indexOf(record);
     page=Math.floor(hiding/5);render();
@@ -426,7 +428,7 @@ room.addEventListener('keydown',e=>{
     const button=event.target.closest("[data-pond-pad]");
     if(!button||arriving)return;
     const [x,y]=button.dataset.pondPad.split(",").map(Number);
-    splash(x/.56,y/.672);
+    fx("pad");splash(x/.56,y/.672);
     announce("Ripples spread from the lily pad.");
   });
 
@@ -434,16 +436,16 @@ room.addEventListener('keydown',e=>{
     const index=hiding;if(index===null)return;
     hiding=null;hideout.hidden=true;render();
     const button=friends.querySelector('[data-friend="'+index+'"]');
-    button?.onclick();button?.focus();
+    fx("found");button?.onclick();button?.focus();
     announce("You found "+animals[claims[index].kind].name+"!");
   };
   mailbox.onclick=openMailbox;
-  letterClose.onclick=()=>hideLetter();
+  letterClose.onclick=()=>{fx("paper");hideLetter()};
   $("pond-back").onclick=()=>room.close();
   entry.onclick=()=>{
     if(busy||room.open||arriving)return;
     reconcile();
-    page=latest();render();
+    fx("pond");page=latest();render();
     refreshPond();
     room.showModal();
     mailbox.focus({preventScroll:true});
@@ -456,7 +458,7 @@ room.addEventListener('keydown',e=>{
   });
   room.addEventListener("close",()=>{
     if(room.open)return;
-    hiding=null;
+    fx("back");hiding=null;
     hideout.hidden=true;
     hideLetter(false);
     resetPondEffects();
