@@ -22,7 +22,7 @@ const colorStyles={
 const rewards=[
   {id:"flower",name:"Flower",goal:"Finish today’s practice",art:"plant",daily:true,view:"-30 -61 60 66"},
   {id:"bird",name:"Bird",goal:"Every 3 practice days",art:"bluebird",view:"-32 -26 66 54",days:3},
-  {id:"house",name:"House",goal:"Every 5 practice days",art:"cottage",view:"-43 -59 86 66",days:5},
+  {id:"house",name:"House",goal:"Every 5 practice days",art:"home-pink",view:"-74 -65 148 130",days:5},
   {id:"butterfly",name:"Butterfly",goal:"Finish today’s practice",art:"butterfly",view:"-31 -27 62 54",daily:true},
   {id:"sun",name:"Sun",goal:"Every 2 practice days",art:"sun",view:"-33 -33 66 66",sky:[918,65,1.4]},
   {id:"rainbow",name:"Rainbow",goal:"Every 2 practice days",art:"rainbow",view:"-63 -35 126 70",sky:[659,214,2.5]}
@@ -175,7 +175,7 @@ const paintedArt={
   "perch": "<g class=\"hop\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><use href=\"#bird\" x=\"-117\" y=\"-117\"></use><g class=\"flap\"><use href=\"#wing\" x=\"-117\" y=\"-117\"></use></g></g></g><g transform=\"translate(44 -36) scale(0.62)\"><g class=\"twinkle guide\"><use href=\"#shine\"></use></g></g>",
   "petals": "<g class=\"sway\"><use href=\"#stem\" x=\"-493\" y=\"-440\"></use><g class=\"bud\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><use href=\"#flower\" x=\"-493\" y=\"-440\"></use></g></g></g><g transform=\"translate(49 -57) scale(0.76)\"><g class=\"twinkle guide\"><use href=\"#shine\"></use></g></g>",
   "wings": "<g class=\"hover\"><g transform=\"rotate(-8)\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><path d=\"M0 1q-2-7-8-8M0 1q0-9 3-11M0 1l6 9\" stroke=\"#93867f\" fill=\"none\" stroke-width=\"1.7\"></path><g class=\"a\"><use href=\"#left\" x=\"-526\" y=\"-588\"></use></g><g class=\"b\"><use href=\"#right\" x=\"-526\" y=\"-588\"></use></g></g></g></g><g transform=\"translate(-36 -28) scale(0.58)\"><g class=\"twinkle guide\"><use href=\"#shine\"></use></g></g>",
-  "cabin": "<g transform=\"scale(1)\"><g class=\"houseBeat\"><g style=\"filter:hue-rotate(var(--tint)) saturate(var(--ink))\"><use href=\"#house\" x=\"-836\" y=\"-248\"></use></g><g class=\"warm\"><circle cx=\"-43\" cy=\"34\" r=\"23\" fill=\"url(#paintLamp)\"></circle><circle cx=\"-18\" cy=\"-8\" r=\"22\" fill=\"url(#paintLamp)\"></circle><circle cx=\"36\" cy=\"37\" r=\"19\" fill=\"url(#paintLamp)\"></circle></g><path class=\"door\" d=\"M-8 57V38a9 9 0 0 1 18 0v19\" fill=\"#fff5ac\" opacity=\"0\"></path></g>\n<g fill=\"#fffdf5\"><circle class=\"smoke\" cx=\"20\" cy=\"-62\" r=\"10\"></circle><circle class=\"smoke second\" cx=\"20\" cy=\"-62\" r=\"8\"></circle></g></g><g transform=\"translate(-44 -54) scale(1.05)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g><g transform=\"translate(49 -29) scale(0.72)\"><g class=\"twinkle late\"><use href=\"#shine\"></use></g></g>",
+  "cabin": "<g transform=\"scale(1)\"><g class=\"houseBeat\"><use href=\"#home-COLOR\"/><g class=\"warm\"><circle cx=\"-43\" cy=\"34\" r=\"23\" fill=\"url(#paintLamp)\"></circle><circle cx=\"-18\" cy=\"-8\" r=\"22\" fill=\"url(#paintLamp)\"></circle><circle cx=\"36\" cy=\"37\" r=\"19\" fill=\"url(#paintLamp)\"></circle></g><path class=\"door\" d=\"M-14 46V20a11 11 0 0 1 22 0v26\" fill=\"#fff5ac\" opacity=\"0\"></path></g>\n<g fill=\"#fffdf5\"><circle class=\"smoke\" cx=\"20\" cy=\"-62\" r=\"10\"></circle><circle class=\"smoke second\" cx=\"20\" cy=\"-62\" r=\"8\"></circle></g></g><g transform=\"translate(-44 -54) scale(1.05)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g><g transform=\"translate(49 -29) scale(0.72)\"><g class=\"twinkle late\"><use href=\"#shine\"></use></g></g>",
   "branch": "<g transform=\"translate(28 8) scale(0.72)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g>",
   "sun": "<g class=\"solar\"><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(0)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(36)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(72)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(108)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(144)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(180)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(216)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(252)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(288)\"></path><path d=\"M0-36v-11\" stroke=\"#f8bf58\" stroke-width=\"4\" stroke-linecap=\"round\" transform=\"rotate(324)\"></path></g>",
   "rain": "<path class=\"ribbon\" d=\"M-144 75Q0-106 145 69\" fill=\"none\" stroke=\"#fff9d7\" stroke-width=\"10\" stroke-linecap=\"round\"></path><g transform=\"translate(-58 -8) scale(0.66)\"><g class=\"twinkle \"><use href=\"#shine\"></use></g></g>"
@@ -204,6 +204,7 @@ function paintedTarget(kind,x,y,scale,label,index=0,color="pink",attrs=""){
   const cabin=kind==="cabin";
   if(cabin)attrs+=' aria-haspopup="dialog" data-cottage-index="'+index+'" data-cottage-color="'+color+'"';
   let shape=kind==="wings"&&index%2?paintedArt.wings.replace("rotate(-8)","rotate(46)"):paintedArt[kind];
+  if(cabin)shape=shape.replace("COLOR",color);
   // Keep the paper grain and use the saved pigment, even on browsers with limited CSS hue filters.
   if(kind==="petals"||kind==="wings"){
     shape=shape.replace('style="filter:hue-rotate(var(--tint)) saturate(var(--ink))"','filter="url(#pigment-'+color+')"');
@@ -363,7 +364,7 @@ async function animatePrize(kind,color,source,landing,weather){
   }else if(kind==="butterfly"){
     icon.innerHTML='<g class="flutter"><use href="#butterfly"/></g>';
   }else if(!weather){
-    icon.innerHTML=kind==="bird"?'<use href="#bluebird"/><use class="wing" href="#flying-wing"/>':'<use href="#cottage" y="26"/>';
+    icon.innerHTML=kind==="bird"?'<use href="#bluebird"/><use class="wing" href="#flying-wing"/>':'<use href="#home-'+color+'" transform="scale(.58)"/>';
   }
   $("effects").append(icon);
   const viewport=window.visualViewport;
@@ -480,9 +481,10 @@ async function activateWeather(item,trigger){
 function message(value){$("status").textContent=value}
 function openPicker(item){
   picking=item.id;
-  $("picker").querySelector("strong").textContent="Choose a "+(item.id==="house"?"roof":item.name.toLowerCase())+" color";
+  $("picker").classList.toggle("house-picker",item.id==="house");
+  $("picker").querySelector("strong").textContent="Choose a "+(item.id==="house"?"cottage":item.name.toLowerCase())+" color";
   $("colors").innerHTML=Object.entries(palettes[item.id]).map(([color,fill])=>
-    '<button class="swatch" aria-label="'+color[0].toUpperCase()+color.slice(1)+'" data-color="'+color+'" style="background:'+fill+'"><svg width="32" height="32" viewBox="'+item.view+'" aria-hidden="true" style="'+colorStyles[item.id](color)+'"><use href="#'+item.art+'"/></svg></button>'
+    '<button class="swatch" aria-label="'+color[0].toUpperCase()+color.slice(1)+'" data-color="'+color+'" style="background:'+fill+'"><svg width="32" height="32" viewBox="'+item.view+'" aria-hidden="true" style="'+colorStyles[item.id](color)+'"><use href="#'+(item.id==='house'?'home-'+color:item.art)+'"/></svg></button>'
   ).join("")+'<button class="cancel">Back</button>';
   render();
   $("picker").showModal?.();
@@ -543,7 +545,7 @@ const navigate=direction=>{
 $("previous-area").onclick=()=>navigate(-1);
 $("next-area").onclick=()=>navigate(1);
 const cottageRoom=$("cottage-room");
-const cottageContent=$("cottage-content");
+
 const rooms=["bedroom","bakery","studio","music","greenhouse"];
 const roomAssignments=new Map();
 let roomDeck=[];
@@ -563,160 +565,14 @@ function roomForHouse(index){
 }
 function openCottage(entry){
   if(!entry||busy||cottageRoom.open)return;
-  clearCottageReactions();
   openCottageIndex=entry.dataset.cottageIndex;
   const layout=roomForHouse(openCottageIndex);
-  const template=$("room-"+layout);
   cottageRoom.dataset.layout=layout;
-  cottageRoom.setAttribute("aria-label",template.dataset.title);
-  cottageRoom.style.setProperty("--roof-color",palettes.house[entry.dataset.cottageColor]??palettes.house.purple);
-  for(const state of ["book-page","lit","teddy-raised","painted","ink","bloom"]){
-    cottageRoom.removeAttribute("data-"+state);
-  }
-  cottageContent.replaceChildren(template.content.cloneNode(true));
+  cottageRoom.style.setProperty("--roof-color",palettes.house[entry.dataset.cottageColor]??palettes.house.pink);
+  window.cottagePlay.open(rooms.indexOf(layout),entry.dataset.cottageColor,state.sound);
   cottageRoom.showModal();
 }
-const cottageReactions=new Map();
-const effectTimers=new Map();
 const reducedCottageMotion=matchMedia("(prefers-reduced-motion: reduce)");
-function cottageAnimation(element,frames,duration){
-  if(!element.animate||reducedCottageMotion.matches)return;
-  cottageReactions.get(element)?.cancel();
-  const animation=element.animate(frames,{duration,easing:"ease-in-out"});
-  cottageReactions.set(element,animation);
-  animation.onfinish=()=>{
-    if(cottageReactions.get(element)===animation)cottageReactions.delete(element);
-  };
-}
-function motion(id,transforms,duration){
-  cottageAnimation($(id),transforms.map(transform=>({transform})),duration);
-}
-function effect(id,transform,duration=900,{delay=0}={}){
-  const element=$(id);
-  if(reducedCottageMotion.matches||!element.animate){
-    clearTimeout(effectTimers.get(element));
-    element.style.opacity="1";
-    effectTimers.set(element,setTimeout(()=>{
-      element.style.removeProperty("opacity");
-      effectTimers.delete(element);
-    },duration));
-    return;
-  }
-  const frames=[
-    {transform:"translate(0)",opacity:0,offset:0},
-    {transform:"translate(0)",opacity:0,offset:delay},
-    {transform:"translate(0)",opacity:1,offset:Math.max(delay+.16,.24)},
-    {transform,opacity:0,offset:1}
-  ];
-  cottageAnimation(element,frames,duration);
-}
-function wiggle(id,lift=-10,angle=8){
-  motion(id,["none",`translateY(${lift}px) rotate(${-angle}deg)`,`rotate(${angle/2}deg)`,"none"],670);
-}
-function scatterCottageStars(prop){
-  const paths=["-18px -25px","-24px 8px","18px -17px"];
-  $(prop+"-sparkles").querySelectorAll("use").forEach((star,index)=>{
-    const {translate,opacity}=getComputedStyle(star);
-    cottageAnimation(star,[
-      {translate,opacity:Number(opacity)},
-      {translate:paths[index],opacity:1,offset:.38},
-      {translate:"0px 0px",opacity:.48}
-    ],700+index*65);
-  });
-}
-const roomActions={
-  lamp(control){
-    const lit=cottageRoom.toggleAttribute("data-lit");
-    control.setAttribute("aria-pressed",String(lit));
-    wiggle("lamp",0,10);
-    cottageAnimation($("cottage-lamp-ripple"),lit?[
-      {transform:"scale(.55)",opacity:0},{transform:"scale(.92)",opacity:.85},{transform:"scale(1.65)",opacity:0}
-    ]:[
-      {transform:"scale(1.32)",opacity:.65},{transform:"scale(.50)",opacity:0}
-    ],620);
-  },
-  book(){
-    cottageRoom.toggleAttribute("data-book-page");
-    wiggle("book");
-    cottageAnimation($("cottage-book-turn"),[
-      {transform:"scaleX(1)",opacity:1},
-      {transform:"translateY(-6px) scaleX(0)",opacity:1},
-      {transform:"scaleX(-.95)",opacity:0}
-    ],560);
-  },
-  teddy(){
-    if(reducedCottageMotion.matches)cottageRoom.toggleAttribute("data-teddy-raised");
-    motion("teddy",["none","translateY(-15px) rotate(8deg)","translateY(-5px) rotate(-4deg)","none"],860);
-    motion("cottage-teddy-paw",["none","rotate(82deg)","rotate(46deg)","rotate(82deg)","rotate(46deg)","none"],980);
-  },
-  oven(){
-    wiggle("oven",-2,3);
-    motion("cookie",["scale(.9)","scale(1.22,1.6)","scale(1.12,1.2)","scale(1)"],900);
-    effect("oven-steam","translateY(-23px)",1250,{delay:.16});
-  },
-  bowl(){
-    wiggle("bowl",0,4);
-    motion("spoon",["none","translateX(-12px) rotate(-32deg)","translateX(8px) rotate(26deg)","translateX(-11px) rotate(-32deg)","translateX(8px) rotate(26deg)","none"],940);
-    effect("bowl-swirl","scale(1.08)",960);
-  },
-  kettle(){
-    wiggle("kettle",-5,12);
-    effect("kettle-hearts","translate(-9px,-32px) scale(1.2)",1120);
-  },
-  easel(){
-    cottageRoom.setAttribute("data-painted","");
-    wiggle("easel",0,3);
-    motion("painting",["scale(.25)","scale(1.1)","scale(1)"],720);
-  },
-  palette(){
-    cottageRoom.setAttribute("data-painted","");
-    cottageRoom.dataset.ink=String((Number(cottageRoom.dataset.ink??0)%3)+1);
-    wiggle("palette",-7,6);
-    $("palette-glow").querySelectorAll("circle").forEach((dot,i)=>{
-      cottageAnimation(dot,[{opacity:0,offset:0},{opacity:0,offset:i*.17},{opacity:1,offset:.15+i*.17},{opacity:0,offset:1}],820);
-    });
-    effect("palette-glow","translateY(-2px)",880);
-  },
-  "brush-cup"(){
-    wiggle("brush-cup",0,5);
-    motion("brushes",["none","translateY(-25px) rotate(-18deg)","translate(8px,-13px) rotate(16deg)","none"],890);
-    effect("paint-rainbow","translateY(-17px)",1050,{delay:.16});
-  },
-  piano(){
-    motion("piano-keys",["none","scaleY(.68)","scaleY(1)","scaleY(.76)","scaleY(1)"],650);
-    $("piano-key-light").querySelectorAll("rect").forEach((light,i)=>{
-      cottageAnimation(light,[{opacity:0,offset:0},{opacity:0,offset:i*.19},{opacity:1,offset:i*.19+.15},{opacity:0,offset:1}],720);
-    });
-    effect("piano-key-light","translateY(-2px)",730);
-    effect("piano-notes","translate(13px,-38px)",1020);
-  },
-  drum(){
-    motion("drum-sticks",["none","translateY(9px) rotate(-10deg)","translateY(-10px)","translateY(9px) rotate(10deg)","none"],780);
-    motion("drum-body",["none","scale(1.08,.82)","scale(1)","scale(1.08,.88)","none"],800);
-    effect("drum-notes","translate(-7px,-36px)",950);
-  },
-  guitar(){
-    wiggle("guitar",-5,9);
-    effect("guitar-strings","translateX(3px)",580);
-    effect("guitar-notes","translate(18px,-42px)",1050);
-  },
-  sprout(){
-    cottageRoom.setAttribute("data-bloom","");
-    motion("sprout-leaves",["scale(.85,.7)","scale(1.16,1.15)","scale(1)"],720);
-    motion("sprout-bloom",["scale(.05)","scale(1.25)","scale(1)"],810);
-  },
-  "watering-can"(){
-    motion("watering-can",["none","translate(-7px,-13px) rotate(-19deg)","translate(-10px,-10px) rotate(-24deg)","none"],1000);
-    effect("water-drops","translate(-15px,24px)",960,{delay:.16});
-  },
-  "butterfly-prop"(){
-    motion("butterfly-prop",[
-      "none","translate(-18px,-42px) scaleX(.45)","translate(-57px,-38px) rotate(-12deg)",
-      "translate(-67px,-9px) scaleX(.57)","translate(-37px,4px) rotate(10deg)","none"
-    ],1250);
-    effect("butterfly-trail","translateY(-4px)",1240);
-  }
-};
 (() => {
 const still=()=>reducedCottageMotion.matches;
 const point=b=>[Number(b.dataset.x),Number(b.dataset.y)];
@@ -745,6 +601,7 @@ async function tap(b){
   if(modal)opening=true;
   try{
     if(kind==='cabin'){
+      window.cottagePlay.unlock(state.sound);
       scatter(x,y-35,11,light);
       await play(group.querySelector('.door'),{opacity:[0,1,1]},420);
       if(b.isConnected&&!$('pond-room').open)openCottage(b);
@@ -793,26 +650,12 @@ $('garden-pages').addEventListener('click',e=>{
 })();
 
 cottageRoom.querySelector(".cottage-back").onclick=()=>cottageRoom.close();
-function clearCottageReactions(){
-  cottageReactions.forEach(animation=>animation.cancel());
-  cottageReactions.clear();
-  effectTimers.forEach(timer=>clearTimeout(timer));
-  effectTimers.clear();
-}
 cottageRoom.addEventListener("close",()=>{
   if(cottageRoom.open)return;
-  clearCottageReactions();
-  cottageContent.replaceChildren();
+  window.cottagePlay.close();
   const previous=$("garden-pages").querySelector('[data-cottage-index="'+openCottageIndex+'"]');
   (previous??$("garden-pages")).focus({preventScroll:true});
   openCottageIndex=null;
-});
-cottageRoom.addEventListener("click",event=>{
-  const control=event.target.closest("[data-prop]");
-  if(!control)return;
-  const prop=control.dataset.prop;
-  roomActions[prop](control);
-  if(!reducedCottageMotion.matches)scatterCottageStars(prop);
 });
 $("garden-pages").addEventListener("keydown",event=>{
   const entry=event.target.closest(".wc-target");

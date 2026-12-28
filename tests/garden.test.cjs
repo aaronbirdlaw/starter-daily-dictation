@@ -36,6 +36,7 @@ window.DOMPoint = class {
   matrixTransform() { return this; }
 };
 gardenDoc.querySelector('#garden-pages').scrollTo = () => ({});
+window.eval(fs.readFileSync(path.join(root, 'garden/cottage.js'), 'utf8'));
 window.eval(gardenJs);
 
 const flowerButton = () => gardenDoc.querySelector('[data-reward="flower"]');
@@ -103,11 +104,11 @@ cottage.close = () => {
   cottage.dispatchEvent(new window.Event('close'));
 };
 const expectedProps = {
-  bedroom: ['book', 'lamp', 'teddy'],
-  bakery: ['oven', 'bowl', 'kettle'],
-  studio: ['easel', 'palette', 'brush-cup'],
-  music: ['piano', 'drum', 'guitar'],
-  greenhouse: ['sprout', 'watering-can', 'butterfly-prop']
+  bedroom:['魔法绘本','小熊','兔子拖鞋','星星灯'],
+  bakery:['搅拌碗','草莓','兔子烤箱','爱心茶壶'],
+  studio:['调色盘','魔法画笔','画布'],
+  music:['钢琴','小鼓','吉他'],
+  greenhouse:['洒水壶','魔法花苞','蝴蝶']
 };
 const visited = new Set();
 const visit = (index, roof) => {
@@ -118,17 +119,23 @@ const visit = (index, roof) => {
   const layout = cottage.dataset.layout;
   const buttons = [...cottage.querySelectorAll('[data-prop]')];
   assert.deepEqual(buttons.map(button => button.dataset.prop), expectedProps[layout]);
-  for (const button of buttons) {
-    assert.equal(cottage.querySelectorAll(`#${button.dataset.prop}-sparkles use`).length, 3);
+  assert.equal(entry.querySelector('.houseBeat use').getAttribute('href'),'#home-'+entry.dataset.cottageColor);
+  assert.equal(cottage.querySelectorAll('#hints .twinkle').length,buttons.length*2);
+  assert(!cottage.querySelector('#dice, #village, nav'));
+  for(const button of buttons){
     button.click();
+    if(button.dataset.prop==='调色盘'){
+      assert.equal(cottage.querySelectorAll('.pigment').length,6);
+      cottage.querySelector('.pigment').click();
+    }
   }
-  if (layout === 'bedroom') {
-    assert.equal(cottage.hasAttribute('data-book-page'), true);
-    assert.equal(cottage.hasAttribute('data-lit'), true);
-    assert.equal(cottage.hasAttribute('data-teddy-raised'), true);
+  assert(cottage.querySelector('#progress .hit'));
+  cottage.querySelector('#again').click();
+  assert(!cottage.querySelector('#progress .hit'));
+  if(layout==='bedroom'){
+    cottage.querySelector('[data-prop="星星灯"]').click();
+    assert(cottage.querySelector('image[href="cottages/story.webp"]'));
   }
-  if (layout === 'studio') assert.equal(cottage.dataset.ink, '1');
-  if (layout === 'greenhouse') assert.equal(cottage.hasAttribute('data-bloom'), true);
   cottage.querySelector('.cottage-back').click();
   assert.equal(cottage.open, false);
   assert.equal(gardenDoc.activeElement, entry);
@@ -155,6 +162,10 @@ assert.equal(window.localStorage.getItem(inventoryKey), syncedInventory);
 // Claim a sixth cottage through the same reward path while its destination area is visible.
 gardenDoc.querySelector('#next-area').click();
 rewardButton('house').click();
+assert.equal(gardenDoc.querySelectorAll('#picker.house-picker [data-color]').length,6);
+for(const option of gardenDoc.querySelectorAll('#picker [data-color]')){
+  assert.equal(option.querySelector('use').getAttribute('href'),'#home-'+option.dataset.color);
+}
 gardenDoc.querySelector('[data-color="yellow"]').click();
 // Following the latest flower can move the viewport. Wait for addReward to finish.
   setImmediate(() => {
