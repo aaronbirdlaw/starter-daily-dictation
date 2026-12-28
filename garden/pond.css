@@ -21,8 +21,8 @@
 body:has(#pond-room[open]) { overflow:hidden }
 .pond-scene { position:relative; isolation:isolate }
 .pond-art { display:block; width:100%; height:auto }
-.pond-hit,.pond-friend,.pond-bubble,.pond-back { position:absolute; touch-action:manipulation }
-.pond-hit,.pond-friend,.pond-bubble { background:transparent; border:0 }
+.pond-hit,.pond-bubble,.pond-back { position:absolute; touch-action:manipulation }
+.pond-hit,.pond-bubble { background:transparent; border:0 }
 .pond-hit svg,.pond-friend svg,.pond-mail-letter svg { display:block; width:100%; height:100%; overflow:visible }
 .pond-mailbox { width:23%; height:20%; left:75.5%; top:80.2%; transform:translate(-50%,-50%); padding:0; }
 .pond-hideout { left:76%; top:64%; width:15%; height:10%; transform:translate(-50%,-50%) }
@@ -31,14 +31,7 @@ body:has(#pond-room[open]) { overflow:hidden }
   position:absolute; right:8%; top:-18%;
 }
 .pond-back { top:92.5%; left:50%; transform:translate(-50%,-50%); white-space:nowrap }
-.pond-friend {
-  transform:translate(-50%,-50%);
-  min-width:39px; min-height:39px; width:16%; aspect-ratio:1.6; padding:0;
-  border-radius:50%;
-}
-.pond-friend[data-arriving] { visibility:hidden }
-.pond-friend-swimmer { display:block; width:100%; height:100%; pointer-events:none }
-.pond-mail-dot { animation:pond-soft-glow 2.3s ease-in-out infinite }
+
 .pond-pad-button {
   left:var(--pad-x); top:var(--pad-y);
   width:14%; min-width:39px; min-height:38px; aspect-ratio:1.6;
@@ -69,224 +62,57 @@ body:has(#pond-room[open]) { overflow:hidden }
 .pond-archive button { font-size:13px }
 .pond-sr { position:absolute; padding:0; margin:-1px; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 
-/* Animate the artwork inside the stationary controls. */
-.pond-portal { --ripple-period: 2.1s; --ripple-offset: -1.05s }
-.pond-portal[data-new-mail] { --ripple-period: 1.45s; --ripple-offset: -.725s }
-.pond-portal-ripple, .pond-portal-flower, .pond-portal-pad, .pond-portal-spark,
-.pond-portal-bubbles, .pond-letter-glint, .pond-portrait-halo {
-  transform-box:fill-box;
-  transform-origin:center;
-}
-.pond-portal-halo { opacity:.8 }
-.pond-portal-ripple { opacity:.7 }
-.pond-mail-new { display:none }
-.pond-mailbox[data-new-mail] .pond-mail-new { display:inline }
-.pond-mailbox[data-new-mail] .pond-mail-halo { fill-opacity:.85 }
-.pond-mail-art { transform-origin:0 45px }
-.pond-mail-flag { transform-origin:-20px -12px }
-.pond-mail-halo { opacity:.64 }
-.pond-mail-glints { opacity:.84 }
-.pond-letter-glint { opacity:.78 }
-.pond-mail-letter .friend-idle { transform-box:fill-box; transform-origin:center }
-.pond-mail-letter { width:148px; height:90px }
+#pond-room [role=button]{cursor:pointer;touch-action:manipulation;outline:none}
+#pond-room [role=button]:focus-visible>rect{stroke:#658b76;stroke-width:4;stroke-dasharray:8 10}
+#pond-room .float{animation:float 3s ease-in-out infinite alternate}
+@keyframes float{from{transform:translate(-14px,7px) rotate(-4deg)}to{transform:translate(15px,-12px) rotate(5deg)}}
+#pond-room .ring{animation:wave 2.6s ease-out infinite;fill:none;stroke:#fffef4;stroke-width:5}
+@keyframes wave{from{transform:scale(.55);opacity:1}to{transform:scale(1.42);opacity:0}}
+#pond-room .glint{animation:shine 1.5s ease-in-out infinite}
+@keyframes shine{0%,100%{opacity:.21;transform:scale(.38)}50%{opacity:1;transform:scale(1.28) rotate(16deg)}}
+#pond-room .dust{animation:bubble 3.8s ease-in infinite}
+@keyframes bubble{0%{opacity:0;transform:scale(.25)}35%{opacity:.92}100%{opacity:0;transform:translate(21px,-110px) scale(1.3)}}
+#pond-room .post{transform-origin:0 155px;animation:post 3.4s ease-in-out infinite}
+#pond-room .new .post{animation-duration:1.55s}
+@keyframes post{0%,46%,100%{transform:none}12%{transform:rotate(-5deg) translateY(-12px)}26%{transform:rotate(4deg)}37%{transform:rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){#pond-room svg *{animation:none!important}}
+#pond-room #pond{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#pond-room nav{display:flex;justify-content:space-between;align-items:center;text-align:center;margin:12px 0 6px}
+#pond-room nav strong{font-size:15px;font-weight:550;letter-spacing:.05em}
+#pond-room nav>button{background:#edeadf;font:26px/1 Georgia;padding:0;width:44px}
+#pond-room button:disabled{opacity:.38;cursor:default}
+#pond-room #dots{display:flex;justify-content:center;margin-top:6px;gap:6px}
+#pond-room #dots i{width:7px;height:7px;border-radius:9px;background:#d8d7c6}
+#pond-room #dots .here{width:19px;background:#779787}
+#pond-room .flake{animation:fall var(--speed) linear var(--delay) infinite}
+@keyframes fall{0%{transform:translate(0,-40px) rotate(0);opacity:0}12%,73%{opacity:.9}45%{transform:translate(47px,320px) rotate(139deg)}100%{transform:translate(-51px,870px) rotate(300deg);opacity:0}}
+#pond-room .rotor{animation:spin 10s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#pond-room .wander{animation:wander 6s ease-in-out infinite alternate}
+@keyframes wander{0%{transform:translate(140px,170px)}44%{transform:translate(296px,73px)}100%{transform:translate(547px,153px)}}
+#pond-room .petals{animation:flit .38s infinite alternate}
+@keyframes flit{to{transform:scaleX(.35) rotate(12deg)}}
+#pond-room .puff{animation:smoke 3s ease-out infinite}
+@keyframes smoke{from{opacity:.9;transform:scale(.45)}to{opacity:0;transform:translate(70px,-105px) scale(2)}}
+#pond-room .sway{animation:pond-sway 2.6s ease-in-out infinite alternate}
+@keyframes pond-sway{from{transform:rotate(-6deg)}to{transform:rotate(8deg)}}
 
-:root[data-pond-motion="full"] .pond-portal-ripple { animation:portal-water var(--ripple-period) ease-out infinite }
-:root[data-pond-motion="full"] .pond-portal-ripple.drift-later { animation-delay:var(--ripple-offset) }
-:root[data-pond-motion="full"] .pond-portal-flower { animation:portal-lily 2.3s ease-in-out infinite }
-:root[data-pond-motion="full"] .pond-portal-pad { animation:portal-lily 2.6s -.65s ease-in-out infinite }
-:root[data-pond-motion="full"] .pond-portal-bubbles { animation:portal-bubbles var(--ripple-period) ease-out infinite }
-:root[data-pond-motion="full"] .pond-portal-spark { animation:pond-twinkle 1.9s -.4s ease-in-out infinite }
-:root[data-pond-motion="full"] #pond-room[open] .pond-mailbox:not([inert]) .pond-mail-art { animation:mailbox-nudge 2.2s ease-in-out infinite }
-:root[data-pond-motion="full"] #pond-room[open] .pond-mailbox[data-new-mail]:not([inert]) .pond-mail-art { animation-duration:1.65s }
-:root[data-pond-motion="full"] #pond-room[open] .pond-mailbox[data-new-mail] .pond-mail-flag { animation:mailbox-flag 1.65s ease-in-out infinite }
-:root[data-pond-motion="full"] #pond-room[open] .pond-mailbox[data-new-mail] .pond-mail-envelope { animation:mailbox-envelope 1.65s ease-in-out infinite }
-:root[data-pond-motion="full"] #pond-room[open] .pond-mailbox:not([inert]) .pond-mail-glint,
-:root[data-pond-motion="full"] .pond-letter:not([hidden]) .pond-letter-glint { animation:pond-twinkle 1.65s ease-in-out infinite }
-:root[data-pond-motion="full"] .pond-mailbox .pond-mail-glint.drift-later,
-:root[data-pond-motion="full"] .pond-letter .pond-letter-glint.drift-later { animation-delay:-.825s }
-:root[data-pond-motion="full"] .pond-mail-letter .friend-idle {
-    --friend-loop: friend-swim;
-    animation:friend-greet .58s ease-out both, var(--friend-loop) 1.9s .58s ease-in-out infinite;
-  }
-:root[data-pond-motion="full"] .pond-mail-letter[data-animal="frog"] .friend-idle { --friend-loop:friend-hop }
-:root[data-pond-motion="full"] .pond-mail-letter[data-animal="turtle"] .friend-idle { --friend-loop:friend-peek }
-:root[data-pond-motion="full"] .pond-mail-letter[data-animal="duck"] .friend-idle { --friend-loop:friend-duck }
-:root[data-pond-motion="full"] .pond-mail-letter[data-animal="tadpole"] .friend-idle { --friend-loop:friend-dart }
-
-:root[data-pond-motion="reduced"] .pond-portal-ripple,
-:root[data-pond-motion="reduced"] .pond-portal-spark,
-:root[data-pond-motion="reduced"] #pond-room[open] .pond-mail-halo,
-:root[data-pond-motion="reduced"] .pond-letter:not([hidden]) .pond-portrait-halo,
-:root[data-pond-motion="reduced"] .pond-letter:not([hidden]) .pond-letter-glint {
-    animation:pond-soft-glow 2.8s ease-in-out infinite;
-  }
-:root[data-pond-motion="reduced"] .pond-letter:not([hidden]) .friend-idle { animation:pond-soft-greet .55s ease-out both }
-
-@keyframes pond-soft-glow { 0%, 100% { opacity:.45 } 50% { opacity:1 } }
-@keyframes pond-soft-greet { from { opacity:.42 } to { opacity:1 } }
-@keyframes portal-water {
-  0% { transform:scale(.39); opacity:.25 }
-  23% { opacity:1 }
-  100% { transform:scale(1.55); opacity:0 }
-}
-@keyframes portal-lily {
-  0%,100% { transform:translate(0,0) rotate(0) }
-  50% { transform:translate(2px,-4px) rotate(-11deg) }
-}
-@keyframes portal-bubbles {
-  0% { transform:translateY(4px) scale(.65); opacity:.25 }
-  27% { opacity:1 }
-  100% { transform:translate(4px,-15px) scale(1.2); opacity:0 }
-}
-@keyframes pond-twinkle {
-  0%,100% { opacity:.35 }
-  48% { opacity:1 }
-}
-@keyframes mailbox-nudge {
-  0%,100% { transform:rotate(0) }
-  16% { transform:translateY(-2px) rotate(-9deg) }
-  33% { transform:rotate(7deg) }
-  52% { transform:rotate(-4deg) }
-  75% { transform:rotate(2deg) }
-}
-@keyframes mailbox-flag {
-  0%,100% { transform:rotate(0) }
-  24% { transform:rotate(17deg) }
-  49% { transform:rotate(-8deg) }
-  73% { transform:rotate(3deg) }
-}
-@keyframes mailbox-envelope {
-  0%,100% { transform:translate(0,0) rotate(0) }
-  32% { transform:translate(7px,-16px) rotate(-7deg) }
-  66% { transform:translate(4px,-7px) rotate(4deg) }
-}
-@keyframes friend-greet {
-  0% { translate:0 11px; scale:.68; opacity:.64 }
-  64% { translate:0 -9px; scale:1.12; opacity:1 }
-  100% { translate:0 0; scale:1; opacity:1 }
-}
-@keyframes friend-swim {
-  0%,100% { transform:translate(0,0) rotate(0) }
-  33% { transform:translate(15px,-7px) rotate(-15deg) }
-  69% { transform:translate(-12px,5px) rotate(12deg) }
-}
-@keyframes friend-hop {
-  0%,100% { transform:translateY(0) scale(1) }
-  15%,63% { transform:translateY(3px) scale(1.12,.86) }
-  33% { transform:translateY(-17px) scale(.92,1.08) rotate(-5deg) }
-  80% { transform:translateY(-9px) scale(.97,1.02) rotate(5deg) }
-}
-@keyframes friend-peek {
-  0%,100% { transform:scale(1) }
-  23% { transform:translateX(-7px) scale(.78,.88) }
-  56% { transform:translateX(6px) scale(1.10,1.01) rotate(-4deg) }
-  78% { transform:translateX(3px) rotate(3deg) }
-}
-@keyframes friend-duck {
-  0%,100% { transform:translate(0,0) rotate(0) }
-  27% { transform:translate(13px,-4px) rotate(-8deg) }
-  52% { transform:translate(4px,4px) rotate(7deg) }
-  76% { transform:translate(-10px,-3px) rotate(-6deg) }
-}
-@keyframes friend-dart {
-  0%,100% { transform:translate(0,0) rotate(0) }
-  27% { transform:translate(16px,-5px) rotate(-14deg) }
-  49% { transform:translate(7px,2px) rotate(8deg) }
-  76% { transform:translate(-14px,7px) rotate(14deg) }
-}
-
-.pond-water-ring, .pond-water-glide, .pond-lily-drift, .pond-reeds-sway {
-  transform-box:fill-box;
-  transform-origin:center;
-}
-.pond-reeds-sway { transform-origin:50% 92% }
-:root[data-pond-motion="full"] #pond-room[open] .pond-water-ring {
-  animation:inside-pond-rings 2.65s ease-out infinite;
-}
-:root[data-pond-motion="full"] #pond-room[open] .pond-water-ring:nth-child(2) { animation-delay:-.88s }
-:root[data-pond-motion="full"] #pond-room[open] .pond-water-ring:nth-child(3) { animation-delay:-1.76s }
-:root[data-pond-motion="full"] #pond-room[open] .pond-water-glide {
-  animation:inside-pond-shimmer 3.3s ease-in-out infinite;
-}
-:root[data-pond-motion="full"] #pond-room[open] .pond-lily-drift {
-  animation:inside-pond-lily 2.9s ease-in-out infinite;
-}
-:root[data-pond-motion="full"] #pond-room[open] .pond-lily-drift:nth-of-type(even) { animation-delay:-1.45s }
-:root[data-pond-motion="full"] #pond-room[open] .pond-reeds-sway {
-  animation:inside-pond-reeds 3.6s ease-in-out infinite;
-}
-:root[data-pond-motion="full"] #pond-room[open] .pond-friend:not([data-arriving]) .pond-friend-swimmer {
-  animation:var(--pond-animal-motion, inside-pond-fish) var(--pond-swim-time, 3.2s) ease-in-out infinite;
-}
-:root[data-pond-motion="full"] #pond-room[open] .pond-friend[data-playing] .pond-friend-swimmer { animation-play-state:paused }
-.pond-friend[data-animal="frog"] { --pond-animal-motion:inside-pond-frog; --pond-swim-time:2.8s }
-.pond-friend[data-animal="duck"] { --pond-animal-motion:inside-pond-duck; --pond-swim-time:4.2s }
-.pond-friend[data-animal="turtle"] { --pond-animal-motion:inside-pond-turtle; --pond-swim-time:4.4s }
-.pond-friend[data-animal="tadpole"] { --pond-animal-motion:inside-pond-tadpole; --pond-swim-time:2.7s }
-:root[data-pond-motion="reduced"] #pond-room[open] .pond-water-glide,
-:root[data-pond-motion="reduced"] #pond-room[open] .pond-water-ring { animation:pond-soft-glow 3s ease-in-out infinite }
-@keyframes inside-pond-rings {
-  0% { transform:scale(.3); opacity:.24 }
-  22% { opacity:1 }
-  100% { transform:scale(1.65); opacity:0 }
-}
-@keyframes inside-pond-shimmer {
-  0%,100% { transform:translateX(-8px); opacity:.4 }
-  50% { transform:translateX(9px); opacity:.96 }
-}
-@keyframes inside-pond-lily {
-  0%,100% { transform:translate(-3px,1px) rotate(-4deg) }
-  50% { transform:translate(4px,-5px) rotate(5deg) }
-}
-@keyframes inside-pond-reeds {
-  0%,100% { transform:rotate(-7deg) }
-  50% { transform:rotate(8deg) }
-}
-@keyframes inside-pond-fish {
-  0%,100% { transform:translate(-7px,0) rotate(-5deg) }
-  28% { transform:translate(11px,-6px) rotate(-13deg) }
-  63% { transform:translate(17px,5px) rotate(10deg) }
-}
-@keyframes inside-pond-frog {
-  0%,100% { transform:translate(0,0) }
-  18% { transform:translateY(2px) scale(1.09,.91) }
-  38% { transform:translate(8px,-11px) scale(.95,1.05) }
-  64% { transform:translate(3px,0) scale(1.06,.94) }
-  82% { transform:translateY(-5px) }
-}
-@keyframes inside-pond-duck {
-  0%,100% { transform:translate(-12px,2px) rotate(-5deg) }
-  30% { transform:translate(6px,-5px) rotate(6deg) }
-  64% { transform:translate(18px,5px) rotate(-4deg) }
-}
-@keyframes inside-pond-turtle {
-  0%,100% { transform:translate(-6px,1px) rotate(-3deg) }
-  38% { transform:translate(8px,-5px) rotate(5deg) }
-  67% { transform:translate(14px,0) rotate(-2deg) }
-}
-@keyframes inside-pond-tadpole {
-  0%,100% { transform:translate(-9px,4px) rotate(7deg) }
-  28% { transform:translate(12px,-5px) rotate(-15deg) }
-  52% { transform:translate(17px,0) rotate(10deg) }
-  76% { transform:translate(0,5px) rotate(-10deg) }
-}
-.pond-scene {overflow:hidden;border-radius:24px;margin:5px}
-.pond-art {aspect-ratio:1}
-.pond-friend {width:30%}
-.pond-friend[data-animal=frog]{width:26%}
-.pond-friend[data-animal=goldfish]{width:33%}
-.pond-friend[data-animal=tadpole]{width:24%}
-.pond-friend-swimmer svg{filter:drop-shadow(0 5px 1px #13595840)}
-.pond-mailbox{width:33.5%;height:40%;left:83.3%;top:80.3%}
-.pond-hideout{top:48.7%;left:92%}
-.pond-back{left:34%;top:92%;background:#fffae9;color:#684227;box-shadow:0 3px #99642860}
-.pond-mail-letter .friend-idle{transform-box:view-box;transform-origin:50% 50%}
-.spring-box{transform-origin:0 248px}
-:root[data-pond-motion=full] .spring-box{animation:post 2.2s ease-in-out infinite}
-:root[data-pond-motion=full] [data-new-mail] .spring-box{animation-duration:1.4s}
-:root[data-pond-motion=full] .shine{animation:glimmer 1.95s ease-in-out infinite}
-@keyframes post{0%,100%{transform:rotate(-2deg)}40%{transform:rotate(3deg)}65%{transform:rotate(-3deg)}80%{transform:rotate(1deg)}}
-@keyframes glimmer{0%,100%{opacity:.1;transform:scale(.32)}50%{opacity:1;transform:scale(1.18)}}
-
-/* The envelope is part of the illustrated sprite. Cover it until a reward is ready. */
-.pond-mailbox[data-new-mail] .empty-inbox { display:none }
+#pond-room{width:min(600px,calc(100% - 14px),max(300px,100dvh - 94px))}
+#pond-room nav{padding:0 13px;margin:8px 0}
+#pond-room nav>button{border:0;color:#526c5a;border-radius:50%}
+#pond{display:block;width:100%;overflow:hidden}
+#pond-room .pond-mailbox{width:25%;height:31%;left:84%;top:80%}
+#pond-room .pond-hideout{left:93%;top:49%}
+#pond-room .pond-back{left:44%;top:92%}
+#pond-room .pond-mail-letter{width:160px;height:104px;margin:8px auto}
+#pond-room .pond-action{background:#547869;color:white;border:0;padding:0 20px}
+#pond-room #pond-letter-content{background:#fffbed;border:2px solid #fffdf6;max-height:95%}
+#pond-room .pond-letter{padding:8px}
+#pond-room #pond-flight{filter:none}
+#pond-room .pond-friend{touch-action:pan-y}
+#pond-room .pond-friend[hidden]{display:none}
+#pond-room .pond-scene{overflow:hidden}
+#pond-room .pond-letter-close{border-radius:50%;width:40px}
+#pond-room nav>button{height:44px}
+#pond-room #pond{overflow:hidden}
+#pond-room .pond-letter svg{pointer-events:none}
