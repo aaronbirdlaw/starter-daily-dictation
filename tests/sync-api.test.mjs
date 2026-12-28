@@ -213,7 +213,7 @@ try {
     const claims=readGarden(two).pond;
     assert(claims.length===n && claims[0].kind==='goldfish','one per day, first goldfish');
     assert(new Set(claims.map(c=>c.kind)).size===Math.min(n,5),'unique first cycle');
-    assert(two.document.querySelectorAll('.pond-friend').length===n,'open pond refreshed');
+    assert(two.document.querySelectorAll('.pond-friend').length===(n-1)%5+1,'open pond refreshed on newest page');
     mail(two).click();
     assert(two.document.querySelectorAll('.pond-archive button').length===n,'old letters accessible');
     two.document.querySelector('#pond-letter-close').click();
@@ -226,3 +226,41 @@ try {
   assert(JSON.stringify(merged.pond)===JSON.stringify(saved),'stale and unearned claims ignored');
 }finally{one.close();two.close()}
 console.log('PASS: production pond, previous inventory, 6 days, duplicate claims, mailbox, family sync and restore');
+
+// An existing 25-friend family can claim from a historical page without losing any letters.
+const historyDays=Array.from({length:25},(_,i)=>'2032-01-'+String(i+1).padStart(2,'0'));
+const pondHistory=historyDays.map((day,i)=>({day,kind:['goldfish','duck','frog','turtle','tadpole'][i%5]}));
+const viewer=phone({pond:pondHistory,house:['blue']},[...historyDays,'2032-01-26'],false);
+try{
+  viewer.localStorage.removeItem('starter-dictation-sync-v1');
+  run(viewer,gardenJs);
+  run(viewer,'gardenDate=()=>"2032-01-26"');
+  viewer.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  run(viewer,pondJs);
+  const el=id=>viewer.document.getElementById(id);
+  const before=viewer.localStorage.getItem(gardenKey);
+  el('pond-entry').click();
+  for(const name of ['Winter','Maple','Lavender','Sunflower','Blossom']){
+    assert(el('name').textContent.startsWith(name),'wrong theme: '+name);
+    assert(el('pond-friends').children.length===5,'five friends per full pond');
+    if(name!=='Blossom')await el('prev').onclick();
+  }
+  assert(viewer.localStorage.getItem(gardenKey)===before,'browsing must not change inventory');
+  el('pond-mail-button').click();
+  el('pond-letter-content').querySelector('.pond-action').click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(el('name').textContent==='Blossom Pond · 6 / 6','26th friend starts a fresh cycle');
+  assert(el('pond-friends').children.length===1,'first friend on new page');
+  assert(!viewer.document.querySelector('#mail .note'),'envelope disappears after claim');
+  assert(JSON.stringify(readGarden(viewer).pond.slice(0,25))===JSON.stringify(pondHistory),'preserve old friends');
+  assert(readGarden(viewer).house[0]==='blue','preserve cottages');
+  el('pond-mail-button').click();
+  const letters=viewer.document.querySelectorAll('.pond-archive button');
+  assert(letters.length===26,'all letters available');
+  letters[24].click();
+  el('pond-letter-content').querySelector('.pond-action').click();
+  assert(el('name').textContent==='Blossom Pond · 1 / 6','archive game returns to right pond');
+  el('pond-hideout').click();
+  assert(!viewer.document.querySelector('.pond-friend[hidden]'),'friend returns after game');
+}finally{viewer.close()}
+console.log('PASS: 5 themes, 26th friend, archive, hide-and-seek and old inventory');
