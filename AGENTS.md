@@ -10,7 +10,7 @@ Read `README.md` and `PROJECT_CONTEXT.md` before changing code.
 - Use the learner's local calendar date, not UTC, for daily plans.
 - A completed word must remain visibly crossed out.
 - Completed items must not be discarded when daily quantity settings change.
-- Reserve the configured new-word target before assigning reviews. Daily reviews prioritize all due first reviews, then other due reviews, each oldest first. Cap new assignments by suggested workload; preserve the remaining backlog in memory.
+- Apply the planning rules below for the active book and learner-local date.
 - Reset clears learning data and restores a 5-new-word target with a derived 15-word suggested total. Preserve legacy reviewCount=5 for backward compatibility; it no longer caps reviews.
 
 ## Engineering rules
@@ -37,7 +37,9 @@ Read `README.md` and `PROJECT_CONTEXT.md` before changing code.
 - The production URL is `https://starter-daily-dictation.pages.dev` on Cloudflare Pages.
 - Never clear `starter-dictation-v2` after cloud import; keep the D1 migration backup and verification flow intact.
 
+## Daily planning
 
-## Daily review batches (supersedes prior unlimited daily-list rule)
-
-Today is limited to the suggested total. All due first reviews come before repeat reviews, oldest due first within each group. Preserve completed items even after lowering the target. Excess reviews remain in memory at their original dates and appear as a separate backlog count. Completing today succeeds even with backlog. Continue review explicitly adds up to five words; the per-day extraReview allowance defaults to zero and synchronizes by maximum, never sum. No automatic refill on completion or sync. Memory and existing dates are never reset.
+- Regular mode reserves the configured new-word target when enough unseen words remain. Fill remaining slots with due first reviews, then other due reviews, oldest due first within each group. The suggested total limits new assignments. Keep completed work even if the resulting total exceeds the suggestion.
+- Keep excess reviews at their original dates and show a separate backlog count. Completion is possible with backlog. Continue review explicitly adds up to five words. Merge daily extraReview by maximum, never sum (default zero). Do not refill automatically on completion or sync.
+- When beeSprintActive applies, follow the sprint section of PROJECT_CONTEXT.md and tests/bee-sprint.test.cjs. Use the day's total budget and coverage priorities instead of the regular quota and queue. A temporary reduction must preserve completed work and must not advance memory. Keep the saved new-word target for regular mode.
+- For scheduling changes, check both modes, the return to regular mode on the exclusive end date, and isolation of other books.
